@@ -1,0 +1,18 @@
+{
+  "admin/services/turing-screen": {
+    "title": "图灵智显屏幕",
+    "order": 35,
+    "action": {
+      "type": "view",
+      "path": "turing-screen/control"
+    },
+    "depends": {
+      "acl": [
+        "luci-app-turing-screen"
+      ],
+      "uci": {
+        "turing-screen": true
+      }
+    }
+  }
+}

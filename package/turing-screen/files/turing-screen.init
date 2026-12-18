@@ -1,0 +1,41 @@
+#!/bin/sh /etc/rc.common
+# /etc/init.d/turing-screen -- procd service wrapper for turing-screen v2.
+# Demand-driven: enumerate the strict USB VID:PID (1a86:5722) before creating
+# a procd instance. No process, sampler thread or open tty exists without a screen.
+START=95
+STOP=10
+USE_PROCD=1
+PROG=/usr/bin/turing-screen
+CONF=/etc/config/turing-screen
+
+start_service() {
+	local enabled dev
+	config_load turing-screen
+	config_get_bool enabled main enabled 1
+	if [ "$enabled" != "1" ]; then
+		logger -t turing-screen 'disabled in /etc/config/turing-screen'
+		return 0
+	fi
+	dev="$($PROG --find-panel 2>/dev/null)"
+	if [ -z "$dev" ]; then
+		logger -t turing-screen 'no Turing display (USB 1a86:5722) present; waiting for hotplug'
+		return 0
+	fi
+	logger -t turing-screen "starting on $dev (USB 1a86:5722)"
+	# Child logs go to syslog; failures are retried by procd with backoff.
+	procd_open_instance
+	procd_set_param command "$PROG" -c "$CONF"
+	procd_set_param respawn 3600 5 0
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}
+
+reload_service() {
+	stop
+	start
+}
+
+service_triggers() {
+	procd_add_config_trigger 'config.change' 'turing-screen' /etc/init.d/turing-screen reload
+}

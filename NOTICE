@@ -1,0 +1,21 @@
+turing-screen — Turing 3.5-inch USB display driver and OpenWrt feed
+=====================================================================
+
+本项目由 DeepSeek 完成设计、实现与验证（2026-12-19）。
+This project was designed, implemented and verified by DeepSeek (2026).
+
+Original project code and documentation: MIT License, see LICENSE.
+The MIT copyright notice is kept for the turing-screen contributors.
+
+Third-party components retained with their original rights:
+- stb_truetype.h: public domain / MIT, Sean Barrett and contributors;
+  the notice is in package/turing-screen/src/stb_truetype.h.
+- Rajdhani: SIL Open Font License 1.1; license text and copyright notice
+  in package/turing-screen/files/licenses/Rajdhani-OFL.txt.
+- JetBrains Mono: SIL Open Font License 1.1; license text and copyright
+  notice in package/turing-screen/files/licenses/JetBrainsMono-OFL.txt.
+
+The protocol analysis in docs/protocol.md refers to the vendor's publicly
+distributed Windows program names and decompiled line locations for
+interoperability explanation only; no vendor binaries are redistributed.
+The display protocol names are used descriptively; no endorsement is implied.

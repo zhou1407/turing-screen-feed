@@ -1,0 +1,35 @@
+#!/bin/sh
+# Installed at /etc/hotplug.d/tty/20-turing-screen and /etc/hotplug.d/usb/20-turing-screen.
+# Strict VID:PID probe decides: never start for the 0e8d:7127 USB data-card ttys.
+# Insertion -> start only when absent daemon; removal -> stop so no idle process remains.
+# The same script is invoked by both hotplug subsystems; SUBSYSTEM may be absent in manual tests.
+case "$ACTION" in add|remove) ;; *) exit 0 ;; esac
+case "$SUBSYSTEM" in
+	usb)
+		# USB device event PRODUCT is vendor/product/revision in lower-case hex.
+		case "$PRODUCT" in 1a86/5722/*) ;; *) exit 0 ;; esac
+		;;
+	tty)
+		case "$DEVNAME" in ttyACM*|ttyUSB*) ;; *) exit 0 ;; esac
+		;;
+esac
+[ -x /usr/bin/turing-screen ] && [ -x /etc/init.d/turing-screen ] || exit 0
+enabled="$(uci -q get turing-screen.main.enabled 2>/dev/null)"
+[ "$enabled" = "0" ] && exit 0
+present=0
+if [ "$ACTION" = "add" ]; then
+	# Give cdc_acm a short moment to publish sysfs after the USB add event.
+	/usr/bin/turing-screen --wait-panel "${TS_HOTPLUG_WAIT_MS:-300}" >/dev/null 2>&1 && present=1
+else
+	/usr/bin/turing-screen --find-panel >/dev/null 2>&1 && present=1
+fi
+if /etc/init.d/turing-screen running >/dev/null 2>&1; then
+	if [ "$present" -eq 0 ]; then
+		logger -t turing-screen "Turing display removed ($ACTION $SUBSYSTEM), stopping"
+		/etc/init.d/turing-screen stop
+	fi
+elif [ "$present" -eq 1 ]; then
+	logger -t turing-screen "Turing display present ($ACTION $SUBSYSTEM), starting"
+	/etc/init.d/turing-screen start
+fi
+exit 0

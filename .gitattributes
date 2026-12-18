@@ -1,0 +1,8 @@
+# Keep published sources and shell scripts LF on every platform.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.exe binary
+*.gz binary
+*.zip binary
+*.ttf binary

@@ -1,0 +1,97 @@
+#!/bin/sh
+# Narrow, root-only helper for the LuCI page and for headless diagnostics.
+# It never accepts a command or path from the browser: only fixed verbs.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+BIN="${TS_CTL_BIN:-/usr/bin/turing-screen}"
+INIT="${TS_CTL_INIT:-/etc/init.d/turing-screen}"
+CONF="${TS_CTL_CONF:-/etc/config/turing-screen}"
+PREVIEW="${TS_CTL_PREVIEW:-/tmp/turing-screen-luci-preview.png}"
+STATS="${TS_CTL_STATS:-/tmp/turing-screen-refresh.json}"
+
+json_escape() { printf "%s" "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '; }
+
+status_json() {
+  running=0; pid=""; device=""; version=""
+  enabled="$(uci -q get turing-screen.main.enabled 2>/dev/null)"; [ -n "$enabled" ] || enabled=1
+  case "$enabled" in 0|1) ;; *) enabled=1 ;; esac
+  [ -x "$BIN" ] && version="$("$BIN" --version 2>/dev/null)"
+  if [ -x "$INIT" ] && "$INIT" running >/dev/null 2>&1; then
+    running=1
+    pid="$(ubus call service list '{"name":"turing-screen"}' 2>/dev/null | jsonfilter -e '@["turing-screen"].instances.*.pid' 2>/dev/null | head -n 1)"
+    [ -n "$pid" ] || pid="$(pidof turing-screen 2>/dev/null | awk '{print $1}')"
+    if [ -n "$pid" ] && [ -d "/proc/$pid/fd" ]; then
+      # BusyBox readlink accepts only one path; inspect each descriptor.
+      for f in /proc/$pid/fd/*; do
+        t="$(readlink "$f" 2>/dev/null)" || continue
+        case "$t" in /dev/ttyACM*|/dev/ttyUSB*) device="${t#/dev/}"; break ;; esac
+      done
+    fi
+  fi
+  # Measured steady-state frame time published by the daemon. Only trust a
+  # statistics file whose PID is the live daemon; otherwise it is not ready.
+  refresh='{"pid":null,"measured":0,"steady_samples":0,"avg_refresh_ms":0,"frames":0}'
+  if [ "$running" = "1" ] && [ -n "$pid" ] && [ -r "$STATS" ]; then
+    s="$(cat "$STATS" 2>/dev/null | head -c 2048)"
+    spid="$(printf "%s" "$s" | jsonfilter -e '@.pid' 2>/dev/null)"
+    if [ -n "$spid" ] && [ "$spid" = "$pid" ]; then refresh="$s"; fi
+  fi
+  usbarr=""
+  for t in /sys/class/tty/ttyACM* /sys/class/tty/ttyUSB*; do
+    [ -e "$t" ] || continue
+    vid=""; prod=""
+    for p in "$t/device/../idVendor" "$t/device/../../idVendor"; do [ -r "$p" ] && vid="$(cat "$p")" && break; done
+    for p in "$t/device/../idProduct" "$t/device/../../idProduct"; do [ -r "$p" ] && prod="$(cat "$p")" && break; done
+    [ "$vid" = "1a86" ] && [ "$prod" = "5722" ] || continue
+    name="${t##*/}"
+    esc="$(json_escape "$name")"
+    usbarr="$usbarr${usbarr:+,}\"$esc\""
+  done
+  printf '{"running":%s,"enabled":%s,"pid":%s,"device":"%s","version":"%s","usb":[%s],"refresh":%s}\n' "$running" "$enabled" "${pid:-null}" "$(json_escape "$device")" "$(json_escape "$version")" "$usbarr" "$refresh"
+}
+
+case "$1" in
+  status)
+    status_json
+    ;;
+  temps)
+    exec "$BIN" --list-temps
+    ;;
+  ifaces)
+    exec "$BIN" --list-ifaces
+    ;;
+  disks)
+    exec "$BIN" --list-disks
+    ;;
+  preview)
+    # Dry-run: sample/read only, never opens or writes the serial device.
+    rm -f "$PREVIEW"
+    exec "$BIN" --once --json --preview "$PREVIEW" --interval 0.1
+    ;;
+  apply)
+    # Headless fallback: validate the saved UCI file without touching the panel, then reload.
+    if ! "$BIN" --config "$CONF" --once --preview /tmp/turing-screen-luci-check.png --interval 0.1 >/dev/null 2>/tmp/turing-screen-luci-check.err; then
+      echo "configuration validation failed:" >&2; cat /tmp/turing-screen-luci-check.err >&2; exit 1
+    fi
+    rm -f /tmp/turing-screen-luci-check.png /tmp/turing-screen-luci-check.err
+    "$INIT" reload >/dev/null 2>&1 || { echo "service reload failed" >&2; exit 1; }
+    # Authoritative state: wait for the new procd instance to open its TTY.
+    if [ "$(uci -q get turing-screen.main.enabled 2>/dev/null)" != "0" ]; then
+      i=0
+      while [ "$i" -lt 60 ]; do
+        sleep 0.1
+        if "$INIT" running >/dev/null 2>&1; then
+          st="$(status_json)"
+          case "$st" in
+            *'"device":""'*|*'"pid":null'*) ;;
+            *) printf '%s\n' "$st"; exit 0 ;;
+          esac
+        fi
+        i=$((i+1))
+      done
+    fi
+    status_json
+    ;;
+  *)
+    echo "usage: turing-screen-ctl status|temps|ifaces|disks|preview|apply" >&2; exit 2
+    ;;
+esac

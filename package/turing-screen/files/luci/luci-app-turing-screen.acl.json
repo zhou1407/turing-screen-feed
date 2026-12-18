@@ -1,0 +1,43 @@
+{
+  "luci-app-turing-screen": {
+    "description": "Turing 3.5-inch USB status display: view runtime state and preview, change display settings",
+    "read": {
+      "cgi-io": [
+        "read"
+      ],
+      "file": {
+        "/tmp/turing-screen-luci-preview.png": [
+          "read"
+        ],
+        "/usr/libexec/turing-screen-ctl status": [
+          "exec"
+        ],
+        "/usr/libexec/turing-screen-ctl temps": [
+          "exec"
+        ],
+        "/usr/libexec/turing-screen-ctl ifaces": [
+          "exec"
+        ],
+        "/usr/libexec/turing-screen-ctl disks": [
+          "exec"
+        ],
+        "/usr/libexec/turing-screen-ctl preview": [
+          "exec"
+        ]
+      },
+      "uci": [
+        "turing-screen"
+      ]
+    },
+    "write": {
+      "file": {
+        "/usr/libexec/turing-screen-ctl apply": [
+          "exec"
+        ]
+      },
+      "uci": [
+        "turing-screen"
+      ]
+    }
+  }
+}

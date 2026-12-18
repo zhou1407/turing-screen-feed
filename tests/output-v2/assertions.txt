@@ -1,0 +1,43 @@
+turing-screen 2.0.0 regression assertions
+PASSED: 41
+default: four real cores reported
+default: per-core usage/frequency match fixture: 62.39%/1800 22.94%/1500 86.36%/2000 4.63%/1200
+default: legacy temp mirrors first selected sensor
+default: temperature value from tmp102
+default: memory used percentage 28.55%
+default: auto picks writable /overlay f2fs instead of /rom or pseudo filesystems
+default: disk used_pct equals used/(used+available)
+default: live wan rates/link present
+default: JSON has no threads/top_n schema
+disk-data: --disk /data reports ext4 usage near25%
+disk-data: two requested sensors in order
+disk-data: readable short sensor labels
+disk-data: explicit eth0 rates
+disk-usb-nomem: --disk /mnt/usb vfat near79%
+disk-usb-nomem: --show-memory 0 hides card but retains mem data
+disk-usb-nomem: two temperatures retained
+no-disk: --show-disk 0 yields valid:false zeroed disk object
+no-disk: other cards/data unaffected
+no-cards: both stat cards hidden, CPU/temp/mem data intact
+cores1: 1 cores present in JSON
+cores1: single core value and /data disk
+cores2: 2 cores present in JSON
+cores2: first two fixture cores only
+cores8_four_temps: 8 cores present in JSON
+cores8: four temperatures with unique short names
+cores8: all eight frequencies map to correct cores
+cores8: disk usb, net eth0 overrides visible
+cores32_lastpage: 32 cores present in JSON
+cores32_lastpage: page starts at zero-based core28
+bad-disk: missing mount falls back to auto /overlay
+bad-disk: warning explains fallback
+ro-disk: read-only /rom rejected and auto /overlay used
+ro-disk: fallback warning emitted
+no-filesystems: disk invalid but CPU/temp/network/memory keep rendering
+no-filesystems: clear warning
+no-sensors: empty temps with valid flag false, other data intact
+no-sensors: warning explains absent sensors
+legacy-config: v1.2 config still loads, thread fields ignored, defaults added
+legacy-config: both obsolete options warned
+all 14 previews are valid 480x320 PNG ()
+cores32_lastpage: JSON retains all32 per-core distinct frequencies and values match fixture

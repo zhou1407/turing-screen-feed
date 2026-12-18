@@ -1,0 +1,1 @@
+cat /www/luci-static/resources/uci.js
