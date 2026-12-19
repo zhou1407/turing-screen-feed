@@ -1,181 +1,198 @@
-# turing-screen 3.0.0 — 图灵智显 3.5″ USB 小屏 OpenWrt 驱动与监控
+# turing-screen 4.0.0 — 图灵智显 3.5″ USB 小屏 OpenWrt 驱动与监控
 
 > **本项目由 DeepSeek 完成设计、实现与验证（2026-12-19）。** Designed, implemented and verified by **DeepSeek**. 第三方字体与 stb_truetype 的原有版权/许可证保留，见 [NOTICE](NOTICE) 与 [LICENSE](LICENSE)。
 
-图灵智显 3.5 英寸屏幕（USB `1a86:5722`，480×320 RGB565，CDC-ACM）的纯用户态驱动与系统监控。单线程采样 + 显示线程直接经 Linux 串口驱动屏幕，无 Windows、.NET、GDI+ 或厂商服务依赖；含 UCI、procd、USB/tty 热插拔、LuCI 控制页。**v3.0.0 已部署到 H69K，用户已目视确认新画面正常。**
+图灵智显 3.5 英寸屏幕（USB `1a86:5722`，480×320 RGB565，CDC-ACM）的纯用户态驱动与系统监控，含 UCI、procd、USB/tty 热插拔和 LuCI 控制页。**v4.0.0 已部署至 H69K，用户已目视确认：0° 横向、四核同屏、六个温度清楚，右上角为当前北京时间。**
 
-![H69K v3 实际采样的预览：四核分核模板、单条负载着色、六个温度来源同屏](docs/images/h69k-v3-final.png)
+![H69K v4.0.0 真实采样：0° 横向，全部 CPU 核、六个温度与北京时间](tests/router-v4/h69k-v4-final.png)
 
-*H69K（RK3568，4 核 ARMv8，ImmortalWrt SNAPSHOT，Linux 6.18 aarch64）真实样本的离屏预览。屏幕实际显示由同一帧缓冲经 USB 发送。*
+*H69K（RK3568，4 核 ARMv8，ImmortalWrt SNAPSHOT，Linux 6.18 aarch64）真实数据由 `/usr/libexec/turing-screen-ctl preview` 离屏渲染；屏幕上显示同一布局的原始帧。右侧仅多了采集时间差。*
 
-## v3.0.0 主要变化
+## v4.0.0 新增
 
-- **取消 CPU 分页/轮换**：2 核用一行两个宽格；4 核用 2×2；6 核用 2 行×3 列；8 核用 2 行×4 列。每页绘制检测到的全部逻辑核，不再有 `--cpu-first`、`page_first`、4 核一页或自动换页。JSON `cores` 仍包含全部逻辑核。
-- **每核只有一根比例占用条，随精确负载着色**：`x < 40` 绿 `#34d399`，`40 ≤ x < 80` 黄 `#fbbf24`，`x ≥ 80` 红 `#f87171`。条长按占用率比例，颜色按未四舍五入的原始值；例如 39.6% 显示 `40%` 但仍是绿档，79.6% 显示 `80%` 但仍是黄档。0% 只有暗底轨，无彩色填充。旧蓝色频率条/下层通栏压力条都不存在；频率只保留数字，不参与颜色。
-- **最多 6 个温度来源同时显示**：1 个 hero 大字；2–4 个单行自动缩字；5 个两行（上 3 下 2 居中）；6 个两行三列，细分隔线。超过 6 个只保留请求中前 6 个有效来源并告警；无效项跳过，全无效回退 auto；无传感器显示 `--`。LuCI 可勾选 1–6 个，取消到 5 个或恢复到 6 个并保存已实测持久且立即生效。
-- **保留 v2 已交付的磁盘/柱图/刷新/LuCI**：线程采集和线程卡片已删除，以可选磁盘卡片替代；CPU 占用、内存和磁盘使用率有柱条，温度与网络保留数字；增量刷新 + 实测刷新下限 + 半周期错相；按 1a86:5722 严格探测的热插拔按需启停；LuCI 控制页。
-
-### 已交付预览（480×320）
-
-| 2 核 | 4 核 |
+| 需求 | 已实现 |
 |---|---|
-| ![2核](docs/images/template-2-core.png) | ![4核](docs/images/template-4-core.png) |
-| **6 核** | **8 核** |
-| ![6核](docs/images/template-6-core.png) | ![8核](docs/images/template-8-core.png) |
+| 四向旋转，设置页可调，预览可查看 | LuCI「屏幕方向（安装转角）」：`0° / 90° / 180° / 270°`；UCI `rotation`，CLI `--rotation`。保存由 procd 重启自己的守护、持久生效；预览 PNG 与页面图像按真实逻辑尺寸显示。 |
+| 90°/270° 真正适合竖屏 | 不是把横图硬缩：画布 320×480，重新排版的竖屏界面——两行表头、全部核心模板、2 列温度网格、纵向内存/磁盘、底部高网卡卡。 |
+| 180° 倒置 | 480×320 逻辑画布重新绘制，原始面板帧倒转 180°；预览仍正向可读。 |
+| 时间跟随 OpenWrt，无需时区文字 | 直接使用 NTP 校准的实时钟 `time(NULL)`；每次画表头读取 `/etc/TZ`（或测试用的 `TS_TZ_FILE`），`setenv(TZ)+tzset()` 后 `localtime()`，`%H:%M:%S`。H69K `/etc/TZ=CST-8`，界面 14:26:43 与路由器 CST+0800 一致；无 `UTC+8` 等后缀。 |
 
-夹具中 2 核为 18/92% 低/高对照，4/6/8 核为多档不同占用/频率，均为真实采集→渲染→PNG 管线；`shown == ncpu == cores.length`。8 核 100% + 2.10 GHz 也保留间距。
+保留 v2/v3 全部显示能力：CPU 每核占用+频率，按核数选模板且**全部核心同屏、无轮换**；每核仅一根按负载着色的比例条（原始值 `<40` 绿、`40≤x<80` 黄、`x≥80` 红）；1–6 温度自动排版；内存/磁盘柱条；可选网口 RX/TX 速率；增量脏矩形刷新、实测刷新下限、半周期错相；USB 热插拔按需启停；线程展示已删除。
 
-**同模板边界对照**：8 核快照 C0–C7 = 0/39/40/79/80/99/100/50%，唯一比例条宽度依次为 0/41/42/84/85/105/106/53 px，颜色为绿/绿/黄/黄/红/红/红/黄。下方阈值测试逐核检查了条长、颜色、含边界条件、显示舍入解耦，以及条下方区域没有任何绿/黄/红像素（无第二条色条）。
+### 四向预览（六温度，合成夹具）
 
-![8核阈值边界](docs/images/boundary-8-core.png)
+| 0° · 480×320 | 90° · 320×480 |
+|---|---|
+| ![0度](tests/output-v4-final/rot-0.png) | ![90度](tests/output-v4-final/rot-90.png) |
+| **180° · 480×320** | **270° · 320×480** |
+| ![180度](tests/output-v4-final/rot-180.png) | ![270度](tests/output-v4-final/rot-270.png) |
 
-| 温度数 | 1 | 2 | 3 | 4 | 5 | 6 |
-|---|---|---|---|---|---|---|
-| 预览 | ![1温](docs/images/temps-1.png) | ![2温](docs/images/temps-2.png) | ![3温](docs/images/temps-3.png) | ![4温](docs/images/temps-4.png) | ![5温](docs/images/temps-5.png) | ![6温](docs/images/temps-6.png) |
+逻辑图都是供人正向阅读的；实际送往 480×320 控制器的是旋转后的 raw 帧（另存 `-raw.png`）。`rotation` 表示屏体顺时针安装转角；90° 的 raw 为逻辑图逆时针 90°，270° 为顺时针 90°，180° 为倒转。协议 opcode 121/122/110/197 与初始化没有改动。软件变换在最终 RGB565 raw 上完成，所以普通 USB 显示无需修改控制器方向/分辨率寄存器。
 
-设计取舍与冻结预览阶段的完整证据见 [docs/preview-v3.md](docs/preview-v3.md)；正式变更、实测和验证边界见 [docs/release-3.0.0.md](docs/release-3.0.0.md)。
+### 原生竖屏：1–8 核与温度自动布局
 
-## H69K 当前部署
+- CPU：1 核单行宽格、2 核单列两行、3–4 核 2×2、5–6 核 2×3、7–8 核 2×4；每核仍有占用百分数、频率数字、单根比例彩条。>8 核沿用紧凑全核回退网格。
+- 温度：1 个 hero 大字、2 个并排大字、3–4 个 2 列网格、5–6 个 2 列×3 行；奇数末项居中。最多 6 源；超过时保留前 6 并告警，无效跳过，全无效回退 auto。
+- 内存/磁盘并排，网卡在底部用高卡大字 RX/TX；隐藏内存或磁盘时网卡占用剩余空间。温度或状态卡关闭/缺失都有安全回退。
 
-- 设备 `192.168.2.1`，ImmortalWrt SNAPSHOT r0-fe797761，RK3568 4 核 ARMv8 aarch64；屏幕 USB `1a86:5722` → `cdc_acm` → `/dev/ttyACM0`；4G 模块的 `ttyUSB0…6`（`0e8d:7127`）不匹配。
-- v3.0.0，UCI：`enabled=1 port=auto iface=br-lan brightness=80 interval=0.5 delta=1 show_memory=1 show_disk=1 disk=auto top_n/show_threads 已不存在`。`temp_source` 为有序 6 源 `hwmon0/temp1_input,hwmon1/temp1_input,hwmon3/temp1_input,hwmon4/temp1_input,thermal_zone0,thermal_zone1`，屏幕短名为 CPU / GPU / WiFi 0 / WiFi 1 / CPU TZ / GPU TZ。
-- H69K 最终稳定状态（release notes 留档）：PID 7240，`/dev/ttyACM0`，v3.0.0，用户确认后持续运行；约 4720 kB RSS、2 线程。最近 32 个稳态增量帧平均渲染+发送 122.673 ms（min 63.645、max 155.244 ms），首帧整屏 1779.657 ms；页面实测下限随之为 0.123–0.136 s，实际设置 0.5 s 周期。
-- 升级前 v2.0.0 已备份在设备 `/root/ts-v3.0.0-backup/`（二进制、配置、ctl、init、两个 hotplug、JS、ACL）。正式安装的 v3 二进制 SHA-256 `c79a0bfa…18309`，见下方完整表。
+| 8 核 + 六温，全部卡片 | 5 温自动布局 |
+|---|---|
+| ![8核竖屏](tests/output-v4-final/portrait-core8.png) | ![5温竖屏](tests/output-v4-final/portrait-temp5.png) |
 
-![正式版 LuCI 页面：六温度已选、实测下限和实时预览](docs/images/luci-v3-final.png)
+更多见 [docs/release-4.0.0.md](docs/release-4.0.0.md) 与最终回归 [tests/output-v4-final/assertions.txt](tests/output-v4-final/assertions.txt)。
 
-## 功能与配置
+## H69K 已部署状态
+
+- 设备 `192.168.2.1`，ImmortalWrt SNAPSHOT r0-fe797761，RAM 4 GB，RK3568 4 核 ARMv8 aarch64；USB `1a86:5722` → `cdc_acm` → `/dev/ttyACM0`（其他 `0e8d:7127` 的 ttyUSB0…6 不会误配）。
+- 版本 `turing-screen 4.0.0`；`/usr/bin/turing-screen` SHA-256 `a6cd97203d595c7bfd4b8214a10faaba58cb41806325d570c670cf48951ffe7b`，`/www/luci-static/resources/view/turing-screen/control.js` SHA-256 `33173cae5f7f5f4ede87aaaf21fc943bcb822e86c1f0e1ec380266db409697d5`，安装后 `/etc/config/turing-screen` SHA-256 `c771cbfc0acd0b7dcf9f65c927c40827280aac9e7f0e6f8c87e7f49f44f70983`。
+- 配置：`enabled=1 port=auto iface=br-lan brightness=80 interval=0.5 delta=1 show_memory=1 show_disk=1 disk=auto rotation=0 invert=0 mirror=0`；`temp_source` 顺序为 `hwmon0/temp1_input,hwmon1/temp1_input,hwmon3/temp1_input,hwmon4/temp1_input,thermal_zone0,thermal_zone1` → 短名 CPU / GPU / WiFi 0 / WiFi 1 / CPU TZ / GPU TZ。
+- 用户目视确认后：PID `6870`，fd `3 → /dev/ttyACM0`，2 线程，RSS 约 5.0 MB；采样时累计 `frames=178`，, steady_samples=32, avg_refresh_ms=140.237, min=74.204, max=215.956, full_avg=1780.648, interval=500, offset=250`。这些数字是运行快照，会随负载更新。
+- 通过真实 Edge 浏览器登录 H69K LuCI：依次选 90°→保存应用→新 PID 5379；180°→PID 5849；270°→PID 6394；最后 0°→PID 6870。每次 reload 后 selection、badge、自然图像尺寸都保持（90/270 为 320×480 且竖屏样式，0/180 为 480×320），无 JS 错误，六温/iface/interval/brightness/delta/show_memory/show_disk 全部保留。证据 [tests/router-v4/luci-e2e.txt](tests/router-v4/luci-e2e.txt)。
+- 升级前 v3.0.0 已备份于 H69K `/root/ts-v4.0.0-backup/`（二进制、config、ctl、init、两个 hotplug、LuCI JS）；更早 `/root/ts-v3.0.0-backup/`、v2、v1 备份保留。
+
+![v4.0.0 真实 LuCI：0°、六温度、实时实测刷新下限](tests/router-v4/luci-v4-release-final.png)
+
+## 旋转实现细节
+
+| `rotation`（屏体顺时针安装） | 逻辑画布/排版 | 发往 480×320 面板的 raw 变换 |
+|---|---|---|
+| `0` | 480×320，v3 横向模板 | 与逻辑图相同 |
+| `90` | 320×480 原生竖屏 | 逻辑图逆时针旋转 90°，看物理屏时正向 |
+| `180` | 480×320 横向重绘 | 逻辑图旋转 180° |
+| `270` | 320×480 原生竖屏 | 逻辑图顺时针旋转 90°，看物理屏时正向 |
+
+- `ts_view_dimensions(rotation,w,h)` 决定逻辑画布；`ts_render_view(fb,s,cfg,t,now,w,h)` 选择横向/竖屏排版；`ts_rotate_to_panel(dst,fb,w,h,rot)` 产生固定 480×320 的 raw 帧。
+- 第一帧发送 raw 整屏；之后 `ts_diff_rects` / `ts_screen_send_diff` 在 raw 面板坐标系比较相邻帧，矩形合并、大小端适配与屏幕协议不变。
+- 时钟：`sync_router_tz()` 在每次 `draw_header` 执行。POSIX 读 `TS_TZ_FILE`（测试覆盖接口）或 `/etc/TZ` 去除换行后 `setenv("TZ",...); tzset()`；Windows 使用 `_putenv_s`/`_tzset` 供本机预览。`time(NULL)` 直接取自经过 NTP 校准的内核时间，不维护独立偏移或手动时区表。
+- 时间无时区文字；`rotation` 只影响软件显示，不改路由器系统时区、NTP、网卡等无关配置。`invert`/`mirror` 仍为厂商硬件镜像/扫描方向修补，默认 0，独立于新 `rotation`。
+
+## 功能与 UCI
 
 | 项目 | 行为 |
 |---|---|
-| CPU | 每核使用率、频率；2/4/6/8 专用模板；上限采集 64 逻辑核。其它核数自动归入相邻模板（如 3 核走 2×2、5 核走 3×2），>8 核为紧凑全核网格（兼容回退，未作为本轮 2/4/6/8 验收对象）；不分页。 |
-| 温度 | `--list-temps` 枚举 hwmon 与 thermal_zone；最多同时 6 个，1–6 自动排版；UCI `option temp_source 'id1,id2'` 或 `list temp_source`；LuCI 可多选；超限/无效/全无均安全处理。 |
-| 网络 | `--list-ifaces` 枚举；可自动或显式选网口（LAN/WAN/无线/4G 上行）。显示 RX/TX 实时速率、链路 Mbps、up/down。H69K 的 auto 可能选 `WLAN-5G`，实际显式 `br-lan`；也可选 `eth1` LAN 或 `eth3` 4G。 |
-| 内存 | 可选卡片，已用百分比/已用/总量、紫色使用率柱条。隐藏仅影响屏幕，JSON 仍采集。 |
-| 存储 | 用磁盘替代 v1 线程展示；`--list-disks` 枚举可写文件系统；`disk=auto` 偏重可写持久 `/overlay`（H69K f2fs），跳过 /rom、tmpfs 等。绿色/黄色使用率柱条、已用/总量/fstype。可 `show_disk=0` 关闭。无可用文件系统时安全显示 `--`。 |
-| LuCI | 服务 → 图灵智显屏幕：实时干跑预览、服务状态 USB/PID/version、启停、亮度、刷新间隔、网口、多温勾选、磁盘/内存卡片、朝向/串口/增量开关。保存经 uci.save/apply 由 procd 重启一次。 |
-| 刷新 | 首帧整屏；后续按 16×8 脏块合并矩形只发变化像素。最近 32 个稳态帧实测（渲染+发送）写入 `/tmp/turing-screen-refresh.json`，UI 按 delta 开/关分别用稳态/整屏均值下限拒绝过小输入。送屏 tick `kT`、采样 tick `(k+0.5)T`。 |
-| USB 热插拔 | 仅严格探测 1a86:5722 的 tty 存在才启动 procd 实例；无屏时不驻留、不占串口。tty/usb add/remove 事件启停自己的服务。 |
+| CPU | 每核使用率/频率，2/4/6/8 专用密度模板，全部逻辑核一屏；采集上限 64；不分页/不轮换。>8 核紧凑网格。 |
+| 温度 | `--list-temps` 枚举 hwmon + thermal_zone（短名区分 TZ）；最多同时 6 源，按顺序；UCI comma 或 list；LuCI 多选；缺失/无效/全无安全回退。 |
+| 网络 | `--list-ifaces` 枚举；`--list-ifaces` 的 auto 是启发式，生产推荐显式 `br-lan`；显示 RX/TX、链路 Mbps/up。H69K 可选 eth1 LAN、eth3 4G 上行或 WLAN。 |
+| 内存/磁盘 | `show_memory` / `show_disk` 开关；`--list-disks` 枚举可写文件系统，`disk=auto` 优先 `/overlay`，跳过只读/伪文件系统。无可用源安全显示 `--`；卡片隐藏时 JSON 仍采集。 |
+| 刷新 | `delta=1` 首帧整屏后只发送变化矩形；最近 32 个稳态发送样本（渲染+发送）用于 `/tmp/turing-screen-refresh.json` 的真实下限，整屏模式采用整屏平均；送屏 tick `kT`，采样 tick `(k+0.5)T`，滞后跳拍不补发。 |
+| 电源/背光/朝向 | `brightness 0–100%` 映射原厂 0–255；`invert/mirror` 硬件修补；`rotation` 软件四向，默认0。 |
+| 热插拔 | 只认 `1a86:5722`；有屏才启动 procd 守护，无屏不驻留；tty/usb hotplug 管理自己的服务。 |
+| LuCI | 服务 → 图灵智显屏幕：实时干跑预览、USB/PID/版本、启停、方向、亮度、刷新间隔（动态实测下限）、网口、1–6 温复选、内存/磁盘/磁盘选择、高级端口/翻转/镜像/delta。保存一次重启自己的服务。 |
 
-### UCI 选项（`/etc/config/turing-screen`）
+### UCI 选项 `/etc/config/turing-screen`
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
 | `enabled` | `1` | 0 禁用并释放串口。 |
-| `port` | `auto` | 严格按 1a86:5722 查 tty；也可固定 `/dev/ttyACM0`。 |
-| `iface` | `auto` 或部署设为 `br-lan` | `--list-ifaces` 名称；生产建议显式。 |
-| `temp_source` | `auto`（部署为六源） | 1–6 个 id，逗号分隔或 UCI list；无效安全回退。 |
-| `brightness` | `80` | 0–100%，映射原厂 0–255 背光寄存器。 |
-| `interval` | `2`（H69K 0.5） | 目标刷新/采样周期秒，有限正数；LuCI 按实测动态下限校验，无固定上限。 |
-| `show_memory` / `show_disk` | `1` / `1` | 两张可选状态卡。 |
-| `disk` | `auto` | `--list-disks` 挂载点；H69K 实际 `/overlay`。 |
-| `invert` / `mirror` | `0` | 厂商反向扫描/镜像修补。 |
-| `delta` | `1` | 开：首帧后变化矩形；关：每帧整屏。 |
+| `port` | `auto` | 严格按 1a86:5722 选择 tty；可固定 `/dev/ttyACM0`。 |
+| `iface` | `auto` | `--list-ifaces` 的名称；H69K 设为 `br-lan`。 |
+| `temp_source` | `auto` | 最多6个 id，逗号或 UCI list；H69K 为六源。 |
+| `brightness` | `80` | 0–100。 |
+| `interval` | `2` | 目标周期秒，有限正数；H69K 0.5；LuCI 根据实测下限校验。 |
+| `show_memory` / `show_disk` | `1` / `1` | 内存/磁盘卡。 |
+| `disk` | `auto` | `--list-disks` 挂载点；H69K `/overlay`。 |
+| `invert` / `mirror` | `0` | 厂商硬件反转/镜像修补。 |
+| `rotation` | `0` | **v4 新增**：屏幕顺时针安装转角 `0/90/180/270`。非法 UCI 值告警回退0；非法 CLI exit2。 |
+| `delta` | `1` | 1=变化矩形，0=每帧整屏。 |
 
-`top_n`、`show_threads` 已废弃：旧配置若仍含有它们会告警并忽略，从 LuCI 保存会移除旧键。`--temp-source` 示例（H69K 六源）：
+`show_threads`、`top_n` 已废弃、读取时告警忽略，LuCI 保存时移除；没有 `--cpu-first`、`--top`、`--show-threads`。
 
 ```sh
-/usr/bin/turing-screen --list-temps       # 枚举当前来源/读数/短名
-/usr/bin/turing-screen --list-ifaces       # 枚举网口、状态、链路、auto
-/usr/bin/turing-screen --list-disks        # 枚举可写文件系统及用量
-uci set turing-screen.main.temp_source='hwmon0/temp1_input,hwmon1/temp1_input,hwmon3/temp1_input,hwmon4/temp1_input,thermal_zone0,thermal_zone1'
-uci set turing-screen.main.disk='auto'; uci commit turing-screen
+# 枚举 / 本地预览（不打开或写串口）
+/usr/bin/turing-screen --list-temps
+/usr/bin/turing-screen --list-ifaces
+/usr/bin/turing-screen --list-disks
+/usr/bin/turing-screen --once --json --preview /tmp/preview.png --rotation 90
+/usr/bin/turing-screen --once --json --preview /tmp/view.png --preview-raw /tmp/raw.png --rotation 270
+
+# 正常调整只用 LuCI 或 UCI 的 rotation 字段；不要在 daemon 运行时再开 --send
+uci set turing-screen.main.rotation='90'
+uci commit turing-screen
 /etc/init.d/turing-screen reload
 logread | grep turing-screen
 ```
 
-也可在 LuCI 中全部用界面操作。`--temp-source` 也可以写 UCI `list temp_source 'hwmon0/temp1_input'` 多行；顺序就是屏幕/JSON 顺序。
-
 ## 安装与构建
 
-### A. OpenWrt/ImmortalWrt feed（源码）
+### A. OpenWrt / ImmortalWrt feed（源码）
 
-仓库根就是 feed：`package/turing-screen/Makefile` 直接编译源码/安装文件，不下载预编译物。
+仓库根是 feed：`package/turing-screen/Makefile` 从源码编译，安装二进制、UCI 默认配置、init/hotplug、`turing-screen-ctl`、LuCI JS/menu/ACL 和字体许可。依赖 `kmod-usb-acm` 与 `luci-base`。公开 feed：<https://github.com/zhou1407/turing-screen-feed>。
 
 ```sh
-# 在你的 OpenWrt / ImmortalWrt 源码树中；路径换成实际 checkout
+# 在你的 OpenWrt/ImmortalWrt 源码树；路径换为实际 checkout
 echo 'src-link turing-screen /absolute/path/to/turing-screen-feed' >> feeds.conf
 ./scripts/feeds update turing-screen && ./scripts/feeds install turing-screen
-make menuconfig   # Utilities -> turing-screen（M 或 *）及 LuCI；依赖 kmod-usb-acm + luci-base
+make menuconfig   # Utilities -> turing-screen M/*；LuCI 依赖
 make package/turing-screen/compile V=s
 ```
 
-也可复制 `package/turing-screen` 到 buildroot `package/`。生成 `.apk`/`.ipk` 的路径随分支而异。源码已用 Zig 0.17.1 对五个 Linux musl 目标和 Windows 实际编译为静态产物；**本轮没有跑完整 OpenWrt SDK/buildroot 的包编译**，H69K 是用同一份 aarch64 静态产物和包内文件安装；全新 SDK 构建请保留 `V=s` 日志。
+预编译产物是 Zig musl 静态 ELF；本轮仍未实际执行完整 OpenWrt SDK/buildroot 打包。H69K 是用 aarch64 静态产物与仓库文件安装。生成 `.apk`/`.ipk` 的路径随分支而异。
 
-### B. 预编译静态二进制（H69K/aarch64 等）
+### B. 预编译归档
 
-发布归档 [dist/turing-screen-3.0.0.tar.gz](dist/turing-screen-3.0.0.tar.gz) 含五架构 musl 静态 ELF、Windows 测试 exe、完整包源文件、许可、文档、夹具/测试数据。目标需内核 `cdc_acm`（通常 `kmod-usb-acm`）和 `luci-base`。
+`dist/turing-screen-4.0.0.tar.gz`（仓库外层的完整交付归档；feed checkout 内也随源发布）含五个 Linux musl 静态目标（x86_64、aarch64、armv7hf、mipsel、mips 大端）、Windows 验证 exe、源码/许可/文档、夹具/测试证据/pyc 测试脚本。目标只需 `cdc_acm` 和 `luci-base`，无 Windows/.NET 运行依赖。
 
 ```sh
-# 从归档解出后（假设已放到 /tmp），在 aarch64 设备上：
-cd /tmp && tar -xzf turing-screen-3.0.0.tar.gz && cd turing-screen-3.0.0
+cd /tmp && tar -xzf turing-screen-4.0.0.tar.gz && cd turing-screen-4.0.0
 PKG=package/turing-screen; BIN=bin/aarch64-linux-musl/turing-screen
-# 已有定制先备份 /etc/config/turing-screen、/usr/bin/turing-screen 与 LuCI JS
-mkdir -p /usr/share/luci/menu.d /usr/share/rpcd/acl.d /www/luci-static/resources/view/turing-screen /usr/share/turing-screen/licenses
+# 更新已有安装先备份 /usr/bin/turing-screen、/etc/config/turing-screen、LuCI JS
 cp $BIN /usr/bin/turing-screen
+cp $PKG/files/turing-screen-ctl /usr/libexec/turing-screen-ctl
 cp $PKG/files/turing-screen.init /etc/init.d/turing-screen
-cp $PKG/files/turing-screen.config /etc/config/turing-screen
+cp $PKG/files/turing-screen.config /etc/config/turing-screen   # 仅新装；升级保留旧定制
 cp $PKG/files/turing-screen.hotplug /etc/hotplug.d/tty/20-turing-screen
 cp $PKG/files/turing-screen.hotplug /etc/hotplug.d/usb/20-turing-screen
-cp $PKG/files/turing-screen-ctl /usr/libexec/turing-screen-ctl
 cp $PKG/files/luci/luci-app-turing-screen.menu.json /usr/share/luci/menu.d/luci-app-turing-screen.json
 cp $PKG/files/luci/luci-app-turing-screen.acl.json /usr/share/rpcd/acl.d/luci-app-turing-screen.json
 cp $PKG/files/luci/turing-screen-control.js /www/luci-static/resources/view/turing-screen/control.js
 cp $PKG/files/licenses/*.txt /usr/share/turing-screen/licenses/
-chmod 755 /usr/bin/turing-screen /etc/init.d/turing-screen /etc/hotplug.d/*/20-turing-screen /usr/libexec/turing-screen-ctl
-/etc/init.d/rpcd reload   # 刷新 ACL；必要时强刷 LuCI 页
-/etc/init.d/turing-screen enable && /etc/init.d/turing-screen start
+chmod 755 /usr/bin/turing-screen /usr/libexec/turing-screen-ctl /etc/init.d/turing-screen /etc/hotplug.d/*/20-turing-screen
+/etc/init.d/rpcd reload; /etc/init.d/turing-screen enable; /etc/init.d/turing-screen restart
+# 从旧版升级只需更新程序和 JS，并 `uci set turing-screen.main.rotation='0'` / commit / reload
 ```
-
-覆盖默认配置会丢失已有网口/温度等定制；升级 H69K 时应保留现有 UCI，仅更新程序/LuCI 并按需增加温度项。当前 H69K 的升级/回退见 [docs/release-3.0.0.md](docs/release-3.0.0.md)。
 
 ### C. 本机编译
 
 ```sh
-make native                         # 宿主 Linux，产物 build/native/turing-screen
-make win ZIG=/path/to/zig.exe       # 需要 Zig；产物 build/win/turing-screen.exe（主机测试用）
-make CC=/path/to/target-gcc         # 由 OpenWrt SDK 提供 TARGET_CC 时用包 Makefile 更合适
+make native                       # 宿主 Linux，build/native/turing-screen
+make win ZIG=/path/to/zig.exe     # 需 Zig；build/win/turing-screen.exe 供测试
 ```
 
-根 Makefile 自动识别 `openwrt/package/.../src` 或 feed checkout 的 `package/.../src`；Linux 需 `-pthread -lm`。Windows 只用于分析/测试，不是 OpenWrt 依赖。
+根 Makefile 自动识别 `openwrt/package/.../src` 或 feed checkout 的 `package/.../src`；Linux 链接 `-pthread -lm`。Windows 仅测试用。
 
 ## CLI 与 JSON
 
-常用：`--config FILE`、`--root DIR`（夹具根）、`--once`、`--preview OUT.png`（不配 `--send` 为干跑不碰屏）、`--send`、`--json`、`--iface NAME`、`--temp-source IDS`（最多 6）、`--disk MOUNT`、`--brightness N`、`--interval SEC`、`--show-memory 0|1`、`--show-disk 0|1`、`--delta 0|1`、`--stats-file FILE`、`--list-temps|--list-ifaces|--list-disks`、`--find-panel`、`--wait-panel MS`、`--invert/--mirror`、`-h/-V`。**v3 已移除 `--cpu-first`、`--top`、`--show-threads`。**
+`--config FILE`、`--root DIR`、`--once`、`--preview OUT.png`（逻辑正向视图，宽480或320）、`--preview-raw OUT.png`（实际480×320 raw）、`--send`、`--json`、`--rotation DEG`、`--iface NAME`、`--temp-source IDS`、`--disk MOUNT`、`--brightness N`、`--interval SEC`、`--show-memory 0|1`、`--show-disk 0|1`、`--delta 0|1`、`--stats-file FILE`、`--list-temps|--list-ifaces|--list-disks`、`--find-panel`、`--wait-panel MS`、`--invert/--mirror`、`-h/-V`。`--preview` 且无 `--send` 是离屏干跑，不打开串口；`--once --send` 会真实写屏，先停守护。
 
-`--json` 顶层：`hostname`, `uptime_sec`, `cpu{ncpu,shown,avg_usage,cores[{usage,freq_mhz}]}`, `net{iface,present,rx_bps,tx_bps,link_mbps,up}`, `temp{valid,id,short_label,label,temp_c}`（向后兼容的第一项）, `temps[{valid,id,short_label,label,temp_c}]`（1–6 按选择顺序）, `mem{...}`, `disk{valid,mount,source,fstype,total_kb,available_kb,used_kb,used_pct}`。**没有 `threads`、`page_first`。** `cores` 始终全部逻辑核。
+JSON 顶层：`hostname`, `uptime_sec`, `rotation`, `view_width`, `view_height`, `cpu{ncpu,shown,avg_usage,cores[{usage,freq_mhz}]}`, `net{iface,present,rx_bps,tx_bps,link_mbps,up}`, `temp{...}`（第一项兼容）, `temps[{valid,id,short_label,label,temp_c}]`（最多6项按选序）, `mem{...}`, `disk{valid,mount,source,fstype,total_kb,available_kb,used_kb,used_pct}`。无 `threads`、`page_first`；`cores` 始终完整。`view_width/height` 为逻辑预览尺寸，屏幕 raw 始终480×320。
 
-`/tmp/turing-screen-refresh.json` 含 pid/interval_ms/offset_ms/frames/steady_samples/avg_refresh_ms/min/max/last/full_frames/avg_full_refresh_ms/measured，仅成功发送后更新；ctl 只信任 PID 匹配的当前进程统计。调试可设 `TS_TRACE_FRAMES=1`。
+`/tmp/turing-screen-refresh.json` 包含运行中 PID、interval_ms、offset_ms=半周期、frames、steady_samples、avg/min/max/last_refresh_ms、full_frames、avg_full_refresh_ms、measured；仅成功发送后更新，ctl 只信任 PID 匹配的当前进程。调试 `TS_TRACE_FRAMES=1`。
+
+## 验证、发布与限制
+
+- 最终本地回归 `tests/output-v4-final/assertions.txt`：**74 PASS / 0 FAIL**，覆盖四角度逻辑/raw 尺寸、rotation JSON、1/2/4/6/8 核竖屏、六温与1–5温自动排版、内存/磁盘/网卡开关、TZ、UCI/CLI 合法/非法回退、PNG 尺寸及哈希。阈值单条像素测试 **42 PASS**；脏矩形测试（300轮随机性质 + 真实渲染帧）通过；Pillow 四角度 raw 逆变换四者 **mismatch=0**；固定 epoch TZ 测试 CST-8/UTC/EST冬令时/同进程切回 **4 PASS**。测试是合成夹具或直接快照，不是实物像素抓取。
+- 最终产物与 SHA-256 详见 [docs/release-4.0.0.md](docs/release-4.0.0.md)；Windows exe `b7a654bf…a52f54`，aarch64 部署二进制 `a6cd9720…1ffe7b`。所有目标 `-Wall -Wextra` 构建 exit0、warnings 0；Linux ELF 均 ET_EXEC 静态 musl、无 PT_INTERP/PT_DYNAMIC。
+- H69K 真实 LuCI 保存/重载四角度全部通过；真机 staged 只读预览四角度时间与路由器 `date`/`ubus system info` 的 CST+0800 一致；用户目视确认最终 0°：**「正常：0°横向，四核同屏、六温度清楚，右上时间是当前北京时间（不再显示 UTC）」**。90/180/270 的中间变化由真实 LuCI/预览/进程重启验证，未另行要求用户在每个侧置角度肉眼确认。
+- 屏幕 90/270 的竖屏布局为逻辑正向 320×480 预览，raw 侧转后送面板；物理屏未旋转摆放，未用相机逐像素比较实物。若实际安装角度不同，在 LuCI 选择对应顺时针安装转角即可。
+- 最终已测核数：横向与竖屏 1/2/4/6/8（竖屏并含1–5温度、内存/磁盘开关压力项）；3/5/7 等由相邻模板自动处理，未逐一作为验收对象；>8 核尚未正式验收其紧凑回退。H69K 实际4核。
+- 其它路由器需 `cdc_acm` 并自测；未跑完整 SDK 打包、未做物理拔线/断电测试、未抓取厂商协议或回读屏帧。刷新下限随负载自适应，首帧整屏约1.78 s，稳态约0.1–0.2 s，0.5 s 是目标周期，滞后不积压。
 
 ## 目录
 
 ```text
-openwrt/package/turing-screen/  OpenWrt 包（正式 v3 源码）
-  Makefile, src/, files/{init,hotplug,config,ctl,licenses/,luci/}
-src 由 openwrt/package/... 持有；feed 仓库包位于 package/turing-screen/
-docs/release-3.0.0.md         v3 正式改动、实测、验证边界、部署与回退
-docs/preview-v3.md             已采纳预览设计/数据（冻结历史）
-docs/release-2.0.md            v2 的磁盘/刷新/LuCI 基础（历史）
-docs/release-1.2.md            大字/多温/LuCI 初版（历史）
-docs/protocol.md                厂商协议字节与反编译出处
-docs/router-h69k.md, verification.md, openwrt.md  实机/验证/构建历史记录
-tests/fixture_feed.mjs          Linux /proc+/sys 夹具（1–64 核、6 温、5 文件系统）
-tests/test_thresholds.c         阈值/唯一色条像素断言；test_delta.c 脏矩形性质测试
-tests/output-v3-final/          v3 最终 PNG/JSON/断言/阈值/增量结果
-tests/router-v3/                H69K 部署、LuCI 5↔6 温 E2E、实机预览、状态
-docs/images, docs/data          文档引用最终预览与数据副本
-dist/                          发布归档与预览归档（历史预览仅参考）
-tools/                         SSH/浏览器/构建辅助脚本（不含凭据）
+openwrt/package/turing-screen/  正式 v4.0.0 OpenWrt包: Makefile/src/files/licenses
+docs/release-4.0.0.md           v4正式改动、测试、部署、回退
+docs/preview-v4.md              已采用的预览阶段设计/冻结证据
+docs/release-3.0.0.md           分核模板/单条压力色条/六温度（历史）
+docs/protocol.md                图灵屏 USB/串口/帧与矩形协议
+docs/router-h69k.md, verification.md, openwrt.md  早期实机/验证/构建记录
+build/v4-build-summary.json, v4-elf-check.txt, v4-win-build.log  最终构建
+tests/output-v4-final/          最终PNG/JSON/断言/阈值/时区/旋转像素证据
+tests/router-v4/                H69K 部署、真实 LuCI 四向保存截图、真机预览
+tests/fixture_feed.mjs          合成 /proc+/sys（1–64核、FIXTURE_USAGE、6温、5文件系统）
+tests/test_thresholds.c, test_delta.c, test_tz.c, test_rotation_pixels_v4.py
 ```
-
-## 验证与限制（先读）
-
-- **通过并已现场确认**：H69K 上 v3.0.0 PID7240 running，六温/br-lan/0.5s，用户答「正常：四核同屏，单条颜色随负载，六温度全部清晰可见」。真实 Edge LuCI 取消一温→5 个→保存→PID变更→reload仍5个→恢复第六个→6个→reload保持；两次均即时生效。真实 H69K 只读预览图见上。
-- 最终本地回归：`tests/output-v3-final/assertions.txt` **82 PASS / 0 FAIL**（2/4/6/8 全核与频率；1–6 温顺序/读数/短名；超限6+警告；无效/全无效；UCI list/comma；PNG）；`threshold-checks.txt` **42 PASS**；`delta-render-test.txt` 300 轮随机性质 + 真实渲染帧测试通过。阈值边界图是直接构造的合成快照，其它带 `openwrt-fixture` 是合成夹具；H69K 图才是真机读数。实物观感由用户目视，并非相机逐像素截图验证。
-- 2/4/6/8 是这轮验收且已画图检查；1/3/5/7/>8 只是自动归入相邻模板/紧凑回退，生产 v3 未对所有这些核数逐一做完整回归。H69K 实际是 4 核。
-- H69K 已真机通过 CDCAcm 枚举、usb/tty unbind/bind 热插拔自动停/启（v2 同源机制，v3 保留，v3 本身未重复拔插）；其它路由器/内核需 `cdc_acm` 并自测。没有做完整 OpenWrt SDK 打包；没做物理拔线/断电掉线测试；没有厂商协议抓包/屏帧回读。
-- 刷新下限是最近 32 个真实稳态样本的自适应均值，随变动面积变；整屏首帧约 1.78s 是预热。0.5s 是目标周期，实测稳态平均约 0.12–0.15s 送完，慢时跳拍不补发。
 
 ## 许可与署名
 
-MIT（见 [LICENSE](LICENSE)）与第三方保留声明（[NOTICE](NOTICE)）。stb_truetype 为 public domain/MIT，Rajdhani 与 JetBrains Mono 为 SIL OFL 1.1，许可证全文随包保留。**由 DeepSeek 完成。**
+MIT（见 [LICENSE](LICENSE)）与第三方保留声明（[NOTICE](NOTICE)）；stb_truetype 为 public domain/MIT，Rajdhani 与 JetBrains Mono 为 SIL OFL 1.1，许可证随包。**由 DeepSeek 完成。**

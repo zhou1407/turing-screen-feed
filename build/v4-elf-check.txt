@@ -1,0 +1,10 @@
+turing-screen 4.0.0 static Linux artifact verification
+checked with an independent minimal ELF header/program-header parser
+
+PASS x86_64-linux-musl: ELF64 LE machine62 x86_64; class=2 data=1 e_type=2 e_machine=62; phnum=7; PT_INTERP=false PT_DYNAMIC=false; bytes=2976424 sha256=594d38fd9ea97468e6caab9af5d07bd9a175aba7e02f34501bd67b91fe3779ec
+PASS aarch64-linux-musl: ELF64 LE machine183 aarch64; class=2 data=1 e_type=2 e_machine=183; phnum=9; PT_INTERP=false PT_DYNAMIC=false; bytes=3054936 sha256=a6cd97203d595c7bfd4b8214a10faaba58cb41806325d570c670cf48951ffe7b
+PASS arm-linux-musleabihf: ELF32 LE machine40 ARM; class=1 data=1 e_type=2 e_machine=40; phnum=7; PT_INTERP=false PT_DYNAMIC=false; bytes=2695908 sha256=ef25978280103704c220cefa9e00b18dfb687084b15046821ae60686631ddf0d
+PASS mipsel-linux-musleabi: ELF32 LE machine8 MIPS; class=1 data=1 e_type=2 e_machine=8; phnum=9; PT_INTERP=false PT_DYNAMIC=false; bytes=2637516 sha256=c44ab9304689e393f172ec2dcda5ba882c0e52f74c4d4c2ed936a33ed3bd7ae8
+PASS mips-linux-musleabi: ELF32 BE machine8 MIPS; class=1 data=2 e_type=2 e_machine=8; phnum=9; PT_INTERP=false PT_DYNAMIC=false; bytes=2645392 sha256=6bdf1327db17c23f703e859da43be04609bf8c711a230dcd5db1a6188ebbd565
+
+RESULT: all five linked musl static executables have no dynamic loader, no interpreter and expected ELF class/endian/machine.

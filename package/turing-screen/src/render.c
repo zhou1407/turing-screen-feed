@@ -40,6 +40,10 @@ typedef struct {
     stbtt_bakedchar ch[TS_NUM_CHARS];
 } ts_font_t;
 
+/* Runtime framebuffer geometry. Landscape is 480x320; portrait is 320x480. */
+static int g_fb_w = TS_SCREEN_W;
+static int g_fb_h = TS_SCREEN_H;
+
 static ts_font_t g_ui[25];
 static ts_font_t g_mono[49];
 static const int g_ui_sizes[] = {12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 24};
@@ -113,12 +117,12 @@ static void fill_rect(uint16_t *fb, int x, int y, int w, int h, uint16_t color)
 {
     int x0 = x < 0 ? 0 : x;
     int y0 = y < 0 ? 0 : y;
-    int x1 = x + w > TS_SCREEN_W ? TS_SCREEN_W : x + w;
-    int y1 = y + h > TS_SCREEN_H ? TS_SCREEN_H : y + h;
+    int x1 = x + w > g_fb_w ? g_fb_w : x + w;
+    int y1 = y + h > g_fb_h ? g_fb_h : y + h;
     if (x1 <= x0 || y1 <= y0)
         return;
     for (int yy = y0; yy < y1; yy++) {
-        uint16_t *p = fb + (size_t)yy * TS_SCREEN_W + x0;
+        uint16_t *p = fb + (size_t)yy * g_fb_w + x0;
         for (int xx = x0; xx < x1; xx++)
             *p++ = color;
     }
@@ -238,18 +242,18 @@ static void text_draw(uint16_t *fb, const ts_font_t *f, float x, float baseline,
         int gh = b->y1 - b->y0;
         int gx = iround(fx + b->xoff);
         int gy = iround((float)py + b->yoff);
-        if (gw > 0 && gh > 0 && gx < TS_SCREEN_W && gx + gw > 0 && gy < TS_SCREEN_H && gy + gh > 0) {
+        if (gw > 0 && gh > 0 && gx < g_fb_w && gx + gw > 0 && gy < g_fb_h && gy + gh > 0) {
             int sx0 = gx < 0 ? -gx : 0;
             int sy0 = gy < 0 ? -gy : 0;
             int sx1 = gw;
-            if (gx + sx1 > TS_SCREEN_W)
-                sx1 = TS_SCREEN_W - gx;
+            if (gx + sx1 > g_fb_w)
+                sx1 = g_fb_w - gx;
             int sy1 = gh;
-            if (gy + sy1 > TS_SCREEN_H)
-                sy1 = TS_SCREEN_H - gy;
+            if (gy + sy1 > g_fb_h)
+                sy1 = g_fb_h - gy;
             for (int yy = sy0; yy < sy1; yy++) {
                 const unsigned char *src = f->atlas + (size_t)(b->y0 + yy) * f->aw + b->x0;
-                uint16_t *dst = fb + (size_t)(gy + yy) * TS_SCREEN_W + gx;
+                uint16_t *dst = fb + (size_t)(gy + yy) * g_fb_w + gx;
                 for (int xx = sx0; xx < sx1; xx++) {
                     unsigned a = src[xx];
                     if (a)
@@ -376,16 +380,60 @@ static uint16_t load_color(double usage)
 }
 
 /* ------------------------------------------------------------------ */
+/* Router-local wall clock                                             */
+/* ------------------------------------------------------------------ */
+
+/* Linux/musl does not consult /etc/localtime implicitly, and the procd
+ * daemon has no TZ in its environment.  OpenWrt stores the POSIX zone in
+ * /etc/TZ (e.g. CST-8).  Read it before localtime(); never append any zone
+ * suffix to the displayed HH:MM:SS.  TS_TZ_FILE is a host-test hook only. */
+static void sync_router_tz(void)
+{
+    const char *hook = getenv("TS_TZ_FILE");
+    const char *path = (hook && hook[0]) ? hook : "/etc/TZ";
+    FILE *f = fopen(path, "r");
+#ifdef _WIN32
+    static char applied[80] = "";
+    if (f) {
+        char buf[80];
+        if (fgets(buf, sizeof(buf), f)) {
+            ts_trim(buf);
+            if (buf[0] && strcmp(buf, applied) != 0) {
+                if (_putenv_s("TZ", buf) == 0)
+                    snprintf(applied, sizeof(applied), "%s", buf);
+            }
+        }
+        fclose(f);
+    }
+    _tzset();
+#else
+    static char applied[80] = "";
+    if (f) {
+        char buf[80];
+        if (fgets(buf, sizeof(buf), f)) {
+            ts_trim(buf);
+            if (buf[0] && strcmp(buf, applied) != 0) {
+                if (setenv("TZ", buf, 1) == 0)
+                    snprintf(applied, sizeof(applied), "%s", buf);
+            }
+        }
+        fclose(f);
+    }
+    tzset();
+#endif
+}
+
+/* ------------------------------------------------------------------ */
 /* header + background                                                 */
 /* ------------------------------------------------------------------ */
 
 static void draw_background(uint16_t *fb)
 {
-    for (int y = 0; y < TS_SCREEN_H; y++) {
-        int r = 10 - (6 * y) / (TS_SCREEN_H - 1);
-        int g = 20 - (12 * y) / (TS_SCREEN_H - 1);
-        int b = 32 - (18 * y) / (TS_SCREEN_H - 1);
-        fill_rect(fb, 0, y, TS_SCREEN_W, 1, RGB565(r, g, b));
+    for (int y = 0; y < g_fb_h; y++) {
+        int r = 10 - (6 * y) / (g_fb_h - 1);
+        int g = 20 - (12 * y) / (g_fb_h - 1);
+        int b = 32 - (18 * y) / (g_fb_h - 1);
+        fill_rect(fb, 0, y, g_fb_w, 1, RGB565(r, g, b));
     }
 }
 
@@ -393,6 +441,7 @@ static void draw_background(uint16_t *fb)
  * decorative product word is intentionally gone so those pixels go to data. */
 static void draw_header(uint16_t *fb, const ts_snapshot *s, long long now_epoch)
 {
+    sync_router_tz();
     const ts_font_t *hf = ui(22), *clk = mono(18), *uf = ui(14);
     float cy = 13.5f;
     fill_round_rect(fb, 8, 5, 4, 17, 2, C_CYAN);
@@ -401,7 +450,7 @@ static void draw_header(uint16_t *fb, const ts_snapshot *s, long long now_epoch)
     struct tm *lt = localtime(&tt);
     if (lt)
         strftime(tbuf, sizeof(tbuf), "%H:%M:%S", lt);
-    int right = TS_SCREEN_W - 8;
+    int right = g_fb_w - 8;
     int clock_x = right - iround(text_width(clk, tbuf));
     text_draw(fb, clk, (float)clock_x, mid_base(clk, cy), tbuf, C_TEXT);
     int host_right = clock_x - 8;
@@ -424,7 +473,7 @@ static void draw_header(uint16_t *fb, const ts_snapshot *s, long long now_epoch)
         text_fit_left(fb, hf, 21.0f, mid_base(hf, cy), (float)(host_right - 22),
                       s->hostname[0] ? s->hostname : "router", C_TEXT);
     }
-    fill_rect(fb, 6, 28, TS_SCREEN_W - 12, 1, C_LINE);
+    fill_rect(fb, 6, 28, g_fb_w - 12, 1, C_LINE);
 }
 
 /* ------------------------------------------------------------------ */
@@ -531,7 +580,7 @@ static void draw_cpu_panel(uint16_t *fb, const ts_snapshot *s)
     if (shown < 0) shown = 0;
     if (shown > TS_MAX_CORES) shown = TS_MAX_CORES;
     cpu_layout_t L = cpu_layout_for(shown);
-    int x = 6, y = CPU_Y, w = TS_SCREEN_W - 12;
+    int x = 6, y = CPU_Y, w = g_fb_w - 12;
     int h = cpu_panel_height(shown);
     draw_panel(fb, x, y, w, h);
     fill_round_rect(fb, x + 9, y + 6, 3, 12, 1, C_CYAN);
@@ -848,8 +897,9 @@ static void draw_net_card(uint16_t *fb, int x, int y, int w, int h, const ts_sna
 /* main entry                                                          */
 /* ------------------------------------------------------------------ */
 
-void ts_render(uint16_t *fb, const ts_snapshot *s, const ts_config *cfg, long long now_epoch)
+static void render_landscape(uint16_t *fb, const ts_snapshot *s, const ts_config *cfg, long long now_epoch)
 {
+    g_fb_w = TS_SCREEN_W; g_fb_h = TS_SCREEN_H;
     draw_background(fb);
     draw_header(fb, s, now_epoch);
     int shown = s->cpu.shown;
@@ -858,8 +908,8 @@ void ts_render(uint16_t *fb, const ts_snapshot *s, const ts_config *cfg, long lo
     draw_cpu_panel(fb, s);
 
     const int gap = 4;
-    int x = 6, W = TS_SCREEN_W - 12;
-    int bottom = TS_SCREEN_H - 6;
+    int x = 6, W = g_fb_w - 12;
+    int bottom = g_fb_h - 6;
     int top = CPU_Y + cpu_panel_height(shown) + 3;
     int H = bottom - top;
     if (H < 40) H = 40;
@@ -892,4 +942,282 @@ void ts_render(uint16_t *fb, const ts_snapshot *s, const ts_config *cfg, long lo
     } else {
         draw_net_card(fb, x, ly, W, net_h, s);
     }
+}
+
+/* ================================================================== */
+/* Portrait layouts (320x480 logical view for 90 / 270 degree mounts) */
+/* ================================================================== */
+
+#define P_CPU_Y 47
+
+typedef struct { int cols, rows, row_h, style; } pcpu_layout_t;
+
+static pcpu_layout_t pcpu_layout_for(int shown)
+{
+    pcpu_layout_t L;
+    if (shown <= 1) { L.cols = 1; L.rows = 1; L.row_h = 60; L.style = 5; }
+    else if (shown == 2) { L.cols = 1; L.rows = 2; L.row_h = 52; L.style = 5; }
+    else if (shown <= 4) { L.cols = 2; L.rows = 2; L.row_h = 46; L.style = 6; }
+    else if (shown <= 6) { L.cols = 2; L.rows = 3; L.row_h = 42; L.style = 6; }
+    else if (shown <= 8) { L.cols = 2; L.rows = 4; L.row_h = 36; L.style = 7; }
+    else { L.cols = 4; L.rows = (shown + 3) / 4; L.row_h = 14; L.style = 4; }
+    return L;
+}
+
+static int pcpu_panel_height(int shown)
+{
+    pcpu_layout_t L = pcpu_layout_for(shown);
+    return CPU_HEAD_H + L.rows * L.row_h + 2;
+}
+
+static void draw_header_portrait(uint16_t *fb, const ts_snapshot *s, long long now_epoch)
+{
+    sync_router_tz();
+    const ts_font_t *hf = ui(24), *clk = mono(20), *uf = ui(13);
+    fill_round_rect(fb, 8, 6, 4, 17, 2, C_CYAN);
+    char tbuf[24] = "--:--:--";
+    time_t tt = (time_t)now_epoch;
+    struct tm *lt = localtime(&tt);
+    if (lt) strftime(tbuf, sizeof(tbuf), "%H:%M:%S", lt);
+    int right = g_fb_w - 8;
+    int clock_x = right - iround(text_width(clk, tbuf));
+    text_draw(fb, clk, (float)clock_x, mid_base(clk, 15.0f), tbuf, C_TEXT);
+    /* Hostname and clock share the first row. Never append a timezone name. */
+    text_fit_left(fb, hf, 21.0f, mid_base(hf, 15.0f), (float)(clock_x - 7 - 21), s->hostname[0] ? s->hostname : "router", C_TEXT);
+    char ubuf[48];
+    if (s->uptime_sec >= 0) {
+        long long up = s->uptime_sec, days = up / 86400;
+        int hh = (int)((up % 86400) / 3600), mm = (int)(((up % 86400) % 3600) / 60);
+        if (days > 0) snprintf(ubuf, sizeof(ubuf), "UP %lldd %02d:%02d", days, hh, mm);
+        else snprintf(ubuf, sizeof(ubuf), "UP %02d:%02d", hh, mm);
+        text_draw(fb, uf, 21.0f, mid_base(uf, 35.0f), ubuf, C_MUTED);
+    }
+    fill_rect(fb, 6, 43, g_fb_w - 12, 1, C_LINE);
+}
+
+static void draw_pcpu_cell(uint16_t *fb, int idx, int cx, int cy, int cellw, int row_h, int style, double usage, double mhz)
+{
+    if (usage < 0) usage = 0;
+    if (usage > 100) usage = 100;
+    uint16_t color = load_color(usage);
+    char lab[16], pct[24], fr[32];
+    snprintf(lab, sizeof(lab), "C%d", idx); snprintf(pct, sizeof(pct), "%.0f%%", usage);
+    if (style == 4) {
+        fmt_freq(fr, sizeof(fr), mhz, 1); (void)fr;
+        const ts_font_t *lf = ui(13), *pf = mono(15);
+        float c = (float)cy + 6.5f;
+        text_draw(fb, lf, (float)cx, mid_base(lf, c), lab, C_TEXT);
+        text_draw(fb, pf, (float)cx + text_width(lf, lab) + 2.0f, mid_base(pf, c), pct, C_TEXT);
+        fill_rect(fb, cx, cy + 12, cellw, 1, color);
+        return;
+    }
+    const ts_font_t *lf, *pf, *ff; int compact = 0, uy, uh; float centre;
+    if (style == 5) {
+        lf = ui(row_h >= 60 ? 24 : 22); pf = mono(row_h >= 60 ? 48 : 42); ff = mono(24);
+        centre = (float)cy + (float)(row_h - 10) / 2.0f; uy = cy + row_h - 10; uh = 6;
+    } else if (style == 6) {
+        lf = ui(19); pf = mono(34); ff = mono(15); compact = 1;
+        centre = (float)cy + (row_h >= 46 ? 18.0f : 16.0f); uy = cy + row_h - 10; uh = 5;
+    } else {
+        lf = ui(17); pf = mono(26); ff = mono(13);
+        centre = (float)cy + 15.0f; uy = cy + row_h - 8; uh = 4;
+    }
+    fmt_freq(fr, sizeof(fr), mhz, compact);
+    text_draw(fb, lf, (float)cx, mid_base(lf, centre), lab, C_TEXT);
+    text_draw(fb, pf, (float)cx + text_width(lf, lab) + (style == 5 ? 8.0f : 5.0f), mid_base(pf, centre), pct, C_TEXT);
+    text_right(fb, ff, cx + cellw, mid_base(ff, centre), fr, C_MUTED);
+    fill_round_rect(fb, cx, uy, cellw, uh, 2, C_TRACK);
+    int ufill = iround((double)cellw * usage / 100.0);
+    if (ufill > 0) fill_round_rect(fb, cx, uy, ufill, uh, 2, color);
+}
+
+static void draw_pcpu_panel(uint16_t *fb, const ts_snapshot *s)
+{
+    int shown = s->cpu.shown; if (shown < 0) shown = 0; if (shown > TS_MAX_CORES) shown = TS_MAX_CORES;
+    pcpu_layout_t L = pcpu_layout_for(shown);
+    int x = 6, y = P_CPU_Y, w = g_fb_w - 12, h = pcpu_panel_height(shown);
+    draw_panel(fb, x, y, w, h);
+    fill_round_rect(fb, x + 9, y + 6, 3, 12, 1, C_CYAN);
+    const ts_font_t *tf = ui(20), *sf = ui(16), *af = ui(13), *vf = mono(22), *kf = ui(12);
+    text_draw(fb, tf, (float)x + 17.0f, mid_base(tf, (float)y + 11.0f), "CPU", C_TEXT);
+    char cnt[24]; snprintf(cnt, sizeof(cnt), "%dC", shown);
+    text_draw(fb, sf, (float)x + 22.0f + text_width(tf, "CPU"), mid_base(sf, (float)y + 11.5f), cnt, C_MUTED);
+    char avg[32]; snprintf(avg, sizeof(avg), "%.1f%%", s->cpu.avg_usage);
+    int ax = x + w - 10 - iround(text_width(vf, avg));
+    text_draw(fb, vf, (float)ax, mid_base(vf, (float)y + 11.0f), avg, C_CYAN);
+    text_right(fb, af, ax - 5, mid_base(af, (float)y + 11.5f), "AVG", C_MUTED);
+    int legend_r = ax - 11 - iround(text_width(af, "AVG")) - 5;
+    const char *keys[3] = { "<40", "<80", "80+" }; uint16_t kcol[3] = { C_GREEN, C_AMBER, C_RED }; int kx = legend_r;
+    for (int k = 2; k >= 0; k--) {
+        int kw = iround(text_width(kf, keys[k]));
+        text_right(fb, kf, kx, mid_base(kf, (float)y + 11.5f), keys[k], C_MUTED); kx -= kw + 2;
+        fill_round_rect(fb, kx - 6, y + 8, 6, 8, 2, kcol[k]); kx -= 6 + 5;
+    }
+    int top = y + CPU_HEAD_H, gap = 8, cellw = (w - 20 - gap * (L.cols - 1)) / L.cols;
+    for (int i = 0; i < shown; i++) {
+        int col = i % L.cols, row = i / L.cols, cx = x + 10 + col * (cellw + gap), cy = top + row * L.row_h;
+        draw_pcpu_cell(fb, i, cx, cy, cellw, L.row_h, L.style, s->cpu.usage[i], s->cpu.freq_mhz[i]);
+    }
+    if (shown == 0) { const ts_font_t *pf = ui(16); text_draw(fb, pf, (float)x + 17.0f, mid_base(pf, (float)(top + 15)), "no CPU data", C_MUTED); }
+}
+
+static void draw_temp_panel_portrait(uint16_t *fb, int x, int y, int w, int h, const ts_snapshot *s)
+{
+    int n = s->ntemps; if (n < 0) n = 0; if (n > TS_MAX_SELECTED_TEMPS) n = TS_MAX_SELECTED_TEMPS;
+    if (n <= 2) { draw_temp_panel(fb, x, y, w, h, s); return; }
+    draw_panel(fb, x, y, w, h);
+    int cols = 2, colw = w / cols, rowgap = 2, rows = n <= 4 ? 2 : 3;
+    int rowh = (h - 4 - rowgap * (rows - 1)) / rows;
+    const ts_font_t *vf = mono(rowh >= 33 ? 30 : 28);
+    const ts_font_t *lf = ui(12);
+    const int choices[] = {16, 15, 14, 13, 12};
+    for (size_t k = 0; k < sizeof(choices) / sizeof(choices[0]); k++) {
+        lf = ui(choices[k]); int fit = 1;
+        for (int i = 0; i < n; i++) {
+            const ts_temp_metrics *t = &s->temps[i]; char val[32];
+            if (t->valid) snprintf(val, sizeof(val), "%.0f°C", t->temp_c); else snprintf(val, sizeof(val), "--");
+            const char *lab = t->valid && t->short_label[0] ? t->short_label : "TEMP";
+            if (text_width(lf, lab) > (float)colw - 28.0f - text_width(vf, val)) { fit = 0; break; }
+        }
+        if (fit) break;
+    }
+    for (int row = 0; row < rows; row++) {
+        int inrow = cols; if (inrow > n - row * cols) inrow = n - row * cols;
+        int startx = x + (w - inrow * colw) / 2, ty = y + 2 + row * (rowh + rowgap);
+        if (row > 0) fill_rect(fb, x + 8, ty - 2, w - 16, 1, C_LINE);
+        for (int col = 0; col < inrow; col++) {
+            int tx = startx + col * colw, tw = col == inrow - 1 && startx == x && col < cols - 1 ? w - col * colw : colw;
+            if (col > 0) fill_rect(fb, tx, ty + 2, 1, rowh - 4, C_LINE);
+            draw_temp_grid_cell(fb, tx, ty, tw, rowh, &s->temps[row * cols + col], lf, vf);
+        }
+    }
+}
+
+/* Compact but readable vertical stat tiles. The bar remains proportional and
+ * keeps quarter ticks; the subline is the used/total pair and filesystem. */
+static void draw_pstat_tile(uint16_t *fb, int x, int y, int w, int h, const char *title, double pct, const char *sub, uint16_t accent, int valid)
+{
+    draw_panel(fb, x, y, w, h);
+    if (!(pct >= 0)) pct = 0; if (pct > 100) pct = 100;
+    const ts_font_t *tf = ui(18), *sf = mono(h >= 100 ? 15 : 13);
+    const ts_font_t *vf = mono(h >= 120 ? 48 : h >= 104 ? 44 : h >= 96 ? 40 : h >= 86 ? 36 : 32);
+    char val[32]; if (valid) snprintf(val, sizeof(val), "%.0f%%", pct); else snprintf(val, sizeof(val), "--");
+    float tcy = (float)y + (h >= 100 ? 16.0f : 14.5f);
+    fill_round_rect(fb, x + 9, iround(tcy) - 6, 3, 12, 1, accent);
+    int bh = h >= 100 ? 8 : 6, by = y + h - (h >= 100 ? 32 : 24);
+    int gap_after_title = h >= 120 ? 5 : h >= 96 ? 3 : 2;
+    float pcy = (float)y + (float)(20 + gap_after_title + 10) + ((float)(by - (y + 20 + gap_after_title)) / 2.0f);
+    /* Keep the title within the space left of the large percentage. */
+    int valw = iround(text_width(vf, val));
+    text_fit_left(fb, tf, (float)x + 17.0f, mid_base(tf, tcy), (float)w - 26.0f, title, C_TEXT);
+    text_right(fb, vf, x + w - 8, mid_base(vf, pcy), val, valid ? accent : C_MUTED);
+    (void)valw;
+    int bx = x + 10, bw = w - 20;
+    fill_round_rect(fb, bx, by, bw, bh, bh / 2, C_TRACK);
+    if (valid) {
+        int fw = iround((double)bw * pct / 100.0);
+        if (fw > 0) fill_round_rect(fb, bx, by, fw, bh, bh / 2, accent);
+        for (int k = 1; k < 4; k++) fill_rect(fb, bx + bw * k / 4, by + 2, 1, bh - 4, C_PANEL);
+    }
+    float sb = (float)(by + bh) + 2.0f + sf->ascent;
+    text_fit_left(fb, sf, (float)x + 10.0f, sb, (float)w - 20.0f, sub, C_MUTED);
+}
+
+static void draw_memory_tile_portrait(uint16_t *fb, int x, int y, int w, int h, const ts_snapshot *s)
+{
+    int valid = s->mem.total_kb > 0; char sub[80];
+    if (valid) fmt_mem_pair(sub, sizeof(sub), s->mem.used_kb, s->mem.total_kb); else snprintf(sub, sizeof(sub), "no memory data");
+    draw_pstat_tile(fb, x, y, w, h, "MEM", s->mem.used_pct, sub, s->mem.used_pct >= 85.0 ? C_RED : C_VIOLET, valid);
+}
+static void draw_disk_tile_portrait(uint16_t *fb, int x, int y, int w, int h, const ts_snapshot *s)
+{
+    const ts_disk_metrics *d = &s->disk; char title[180], sub[100];
+    if (d->valid) {
+        snprintf(title, sizeof(title), "DISK %s", d->mount);
+        fmt_mem_pair(sub, sizeof(sub), d->used_kb, d->total_kb); size_t used = strlen(sub);
+        if (d->fstype[0] && used + strlen(d->fstype) + 3 < sizeof(sub)) snprintf(sub + used, sizeof(sub) - used, "  %s", d->fstype);
+        draw_pstat_tile(fb, x, y, w, h, title, d->used_pct, sub, d->used_pct >= 85.0 ? C_RED : d->used_pct >= 65.0 ? C_AMBER : C_GREEN, 1);
+    } else draw_pstat_tile(fb, x, y, w, h, "DISK", 0, "no read-write filesystem", C_MUTED, 0);
+}
+
+static void render_portrait(uint16_t *fb, const ts_snapshot *s, const ts_config *cfg, long long now_epoch, int w, int h)
+{
+    g_fb_w = w; g_fb_h = h;
+    draw_background(fb);
+    draw_header_portrait(fb, s, now_epoch);
+    draw_pcpu_panel(fb, s);
+    int shown = s->cpu.shown; if (shown < 0) shown = 0; if (shown > TS_MAX_CORES) shown = TS_MAX_CORES;
+    int x = 6, W = w - 12, bottom = h - 6, gap = 4;
+    int top = P_CPU_Y + pcpu_panel_height(shown) + 3;
+    int n = s->ntemps; if (n < 0) n = 0; if (n > TS_MAX_SELECTED_TEMPS) n = TS_MAX_SELECTED_TEMPS;
+    int temp_h = n <= 2 ? 72 : n <= 4 ? 72 : 92;
+    draw_temp_panel_portrait(fb, x, top, W, temp_h, s);
+    int ly = top + temp_h + gap, LH = bottom - ly;
+    int stats_on = cfg->show_memory || cfg->show_disk, net_h = LH, stats_h = 0;
+    if (stats_on) {
+        if (LH >= 186) net_h = 102; else if (LH >= 150) net_h = 76; else net_h = 46;
+        stats_h = LH - net_h - gap;
+        /* If two compact tiles cannot get at least 80px, give that space to NET. */
+        if (stats_h < 80) { stats_h = 0; stats_on = 0; net_h = LH; }
+    }
+    if (stats_on) {
+        int ny = ly + stats_h + gap;
+        if (cfg->show_memory && cfg->show_disk) { int mw = (W - gap) / 2; draw_memory_tile_portrait(fb, x, ly, mw, stats_h, s); draw_disk_tile_portrait(fb, x + mw + gap, ly, W - mw - gap, stats_h, s); }
+        else if (cfg->show_memory) draw_memory_tile_portrait(fb, x, ly, W, stats_h, s);
+        else draw_disk_tile_portrait(fb, x, ly, W, stats_h, s);
+        draw_net_card(fb, x, ny, W, net_h, s);
+    } else draw_net_card(fb, x, ly, W, net_h, s);
+}
+
+/* Public rendering API. Return an upright, human-viewed logical image.
+ * rotation is the clockwise physical mount angle: 90/270 select the native
+ * 320x480 portrait layout; 0/180 use the 480x320 landscape layout. The
+ * panel-facing 480x320 RGB565 frame is produced by ts_rotate_to_panel(). */
+int ts_view_dimensions(int rotation, int *w, int *h)
+{
+    rotation %= 360; if (rotation < 0) rotation += 360;
+    if (rotation == 90 || rotation == 270) { *w = TS_SCREEN_H; *h = TS_SCREEN_W; } else { *w = TS_SCREEN_W; *h = TS_SCREEN_H; }
+    return 0;
+}
+
+void ts_render_view(uint16_t *fb, const ts_snapshot *s, const ts_config *cfg, long long now_epoch, int *w, int *h)
+{
+    int rot = cfg->rotation % 360; if (rot < 0) rot += 360;
+    int vw, vh; ts_view_dimensions(rot, &vw, &vh);
+    if (vw == TS_SCREEN_H) render_portrait(fb, s, cfg, now_epoch, vw, vh);
+    else render_landscape(fb, s, cfg, now_epoch);
+    if (w) *w = vw; if (h) *h = vh;
+}
+
+/* Convert the logical view to the fixed 480x320 panel raster. The hardware
+ * remains in its proven normal landscape mode. */
+int ts_rotate_to_panel(uint16_t *dst, const uint16_t *view, int vw, int vh, int rotation)
+{
+    rotation %= 360; if (rotation < 0) rotation += 360;
+    if (vw == TS_SCREEN_W && vh == TS_SCREEN_H) {
+        if (rotation == 180) { for (int y = 0; y < 320; y++) for (int x = 0; x < 480; x++) dst[(319 - y) * 480 + (479 - x)] = view[y * 480 + x]; }
+        else memcpy(dst, view, (size_t)480 * 320 * sizeof(uint16_t));
+        return 0;
+    }
+    if (vw != TS_SCREEN_H || vh != TS_SCREEN_W) return -1;
+    /* rotation is the clockwise physical mounting angle of the display.
+     * The upright logical view has width320, height480.  The unrotated panel
+     * therefore receives the inverse (counter-clockwise) raster turn at 90,
+     * and the clockwise turn at 270:
+     *   mount 90 : panel(px,py) = view(319-py, px)
+     *   mount 270: panel(px,py) = view(py, 479-px)
+     * rotation 180 simply flips both axes. */
+    if (rotation != 90 && rotation != 270) return -1;
+    for (int py = 0; py < 320; py++) for (int px = 0; px < 480; px++) {
+        int vx = rotation == 90 ? vw - 1 - py : py;
+        int vy = rotation == 90 ? px : vh - 1 - px;
+        dst[py * 480 + px] = view[vy * vw + vx];
+    }
+    return 0;
+}
+
+/* Backwards-compatible 480x320 raw renderer. */
+void ts_render(uint16_t *fb, const ts_snapshot *s, const ts_config *cfg, long long now_epoch)
+{
+    ts_config c = *cfg; c.rotation = 0; int w, h; ts_render_view(fb, s, &c, now_epoch, &w, &h);
 }

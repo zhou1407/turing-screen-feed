@@ -5,7 +5,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=turing-screen
-PKG_VERSION:=3.0.0
+PKG_VERSION:=4.0.0
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT AND OFL-1.1
 PKG_MAINTAINER:=turing-screen contributors
@@ -25,8 +25,9 @@ define Package/turing-screen/description
   density-matched CPU templates for 2/4/6/8 cores with one exact-threshold
   load-colored bar per core, selectable network interface, up to six
   simultaneous temperature sources in an adaptive layout, memory and read-write
-  filesystem usage bars. Includes demand-driven USB hotplug, measured refresh pacing,
-  incremental packed-rectangle refresh and a LuCI control page.
+  filesystem usage bars. Includes software rotation with native portrait layouts
+  for 0/90/180/270 degree mounting, router-local wall clock from /etc/TZ, demand-driven
+  USB hotplug, measured refresh pacing, incremental packed-rectangle refresh and a LuCI page.
 endef
 
 define Build/Prepare

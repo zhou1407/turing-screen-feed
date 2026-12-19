@@ -1,0 +1,3 @@
+turing-screen: invalid rotation value '45' ignored (use 0, 90, 180 or 270)
+turing-screen: loaded config C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v4-final\rotation-invalid.config
+turing-screen: preview written to C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v4-final\cfg-rotation-invalid.png (480x320 logical, rotation=0 deg)

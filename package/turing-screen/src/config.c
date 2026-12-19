@@ -20,6 +20,7 @@ void ts_config_defaults(ts_config *c)
     c->invert = 0;
     c->mirror = 0;
     c->delta = 1;
+    c->rotation = 0;
 }
 
 static int parse_bool(const char *v, int *out)
@@ -168,6 +169,12 @@ int ts_config_load(ts_config *c, const char *path)
         } else if (!strcmp(val, "delta")) {
             if (parse_bool(v, &c->delta) != 0)
                 fprintf(stderr, "turing-screen: invalid delta value '%s' ignored\n", v);
+        } else if (!strcmp(val, "rotation")) {
+            char *end = NULL;
+            long n = strtol(v, &end, 10);
+            while (end && isspace((unsigned char)*end)) end++;
+            if (end != v && end && !*end && (n == 0 || n == 90 || n == 180 || n == 270)) c->rotation = (int)n;
+            else fprintf(stderr, "turing-screen: invalid rotation value '%s' ignored (use 0, 90, 180 or 270)\n", v);
         } else if (!strcmp(val, "enabled")) {
             /* Consumed by /etc/init.d/turing-screen, not by the daemon. */
         } else if (is_list) {

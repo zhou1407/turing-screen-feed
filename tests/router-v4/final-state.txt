@@ -1,0 +1,29 @@
+{"running":1,"enabled":1,"pid":6870,"device":"ttyACM0","version":"turing-screen 4.0.0","usb":["ttyACM0"],"refresh":{"pid":6870,"interval_ms":500.000,"offset_ms":250.000,"frames":17,"steady_samples":16,"avg_refresh_ms":121.681,"min_refresh_ms":42.350,"max_refresh_ms":175.354,"last_refresh_ms":175.354,"full_frames":1,"avg_full_refresh_ms":1780.648,"measured":1}}
+--- uci ---
+turing-screen.main=turing-screen
+turing-screen.main.enabled='1'
+turing-screen.main.port='auto'
+turing-screen.main.iface='br-lan'
+turing-screen.main.temp_source='hwmon0/temp1_input,hwmon1/temp1_input,hwmon3/temp1_input,hwmon4/temp1_input,thermal_zone0,thermal_zone1'
+turing-screen.main.brightness='80'
+turing-screen.main.interval='0.5'
+turing-screen.main.show_memory='1'
+turing-screen.main.invert='0'
+turing-screen.main.mirror='0'
+turing-screen.main.delta='1'
+turing-screen.main.show_disk='1'
+turing-screen.main.disk='auto'
+turing-screen.main.rotation='0'
+--- proc ---
+pid=6870
+VmRSS:	    5024 kB
+Threads:	2
+/dev/ttyACM0
+--- stats ---
+{"pid":6870,"interval_ms":500.000,"offset_ms":250.000,"frames":17,"steady_samples":16,"avg_refresh_ms":121.681,"min_refresh_ms":42.350,"max_refresh_ms":175.354,"last_refresh_ms":175.354,"full_frames":1,"avg_full_refresh_ms":1780.648,"measured":1}
+
+--- last logs ---
+Sat Dec 19 14:26:20 2026 user.notice turing-screen: starting on /dev/ttyACM0 (USB 1a86:5722)
+Sat Dec 19 14:26:20 2026 daemon.err turing-screen[6870]: turing-screen: loaded config /etc/config/turing-screen
+Sat Dec 19 14:26:20 2026 daemon.err turing-screen[6870]: turing-screen: starting monitor loop (iface=br-lan temp=hwmon0/temp1_input,hwmon1/temp1_input,hwmon3/temp1_input,hwmon4/temp1_input,thermal_zone0,thermal_zone1 disk=auto rotation=0 interval=0.500s)
+Sat Dec 19 14:26:21 2026 daemon.err turing-screen[6870]: turing-screen: panel ready on /dev/ttyACM0 (480x320, invert=0, mirror=0, brightness=80%)

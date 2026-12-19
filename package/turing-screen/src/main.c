@@ -41,7 +41,8 @@ static void usage(void)
         "      --find-panel        print the attached 1a86:5722 tty; exit 0 if found\n"
         "      --wait-panel MS     wait up to MS milliseconds for the panel\n"
         "      --once              render/refresh one frame, then exit\n"
-        "      --preview FILE.png  also save the 480x320 screen as PNG\n"
+        "      --preview FILE.png  save the upright logical view PNG (480x320 or 320x480)\n"
+        "      --preview-raw FILE.png  save the 480x320 RGB565 frame after software rotation\n"
         "      --send              with --preview: send to the panel as well\n"
         "      --json              print the sampled metrics as JSON\n"
         "      --iface NAME        override iface (auto or a listed name)\n"
@@ -54,6 +55,7 @@ static void usage(void)
         "      --invert 0|1        invert panel scans (fixes upside-down output)\n"
         "      --mirror 0|1        mirror panel horizontally\n"
         "      --delta 0|1         send only changed rectangles after first frame (default 1)\n"
+        "      --rotation DEG      clockwise physical mount angle: 0, 90, 180 or 270\n"
         "      --stats-file FILE   measured refresh statistics JSON (default /tmp/turing-screen-refresh.json)\n"
         "      All detected CPU cores are drawn using density-specific layouts; no CPU paging.\n"
         "  -h, --help              show this help\n"
@@ -100,12 +102,12 @@ static void json_str(const char *s)
     putchar('"');
 }
 
-static void print_json(const ts_snapshot *s)
+static void print_json(const ts_snapshot *s, const ts_config *cfg, int vw, int vh)
 {
     printf("{\"hostname\":");
     json_str(s->hostname);
-    printf(",\"uptime_sec\":%lld,\"cpu\":{\"ncpu\":%d,\"shown\":%d,\"avg_usage\":%.2f,\"cores\":[",
-           s->uptime_sec, s->cpu.ncpu, s->cpu.shown, s->cpu.avg_usage);
+    printf(",\"uptime_sec\":%lld,\"rotation\":%d,\"view_width\":%d,\"view_height\":%d,\"cpu\":{\"ncpu\":%d,\"shown\":%d,\"avg_usage\":%.2f,\"cores\":[",
+           s->uptime_sec, cfg->rotation, vw, vh, s->cpu.ncpu, s->cpu.shown, s->cpu.avg_usage);
     for (int i = 0; i < s->cpu.shown; i++)
         printf("%s{\"usage\":%.2f,\"freq_mhz\":%.1f}", i ? "," : "", s->cpu.usage[i], s->cpu.freq_mhz[i]);
     printf("]},\"net\":{\"iface\":");
@@ -325,6 +327,7 @@ int main(int argc, char **argv)
     const char *root = "";
     const char *config_path = "/etc/config/turing-screen";
     const char *preview_path = NULL;
+    const char *preview_raw_path = NULL;
     const char *stats_file = getenv("TS_STATS_FILE");
     if (!stats_file || !stats_file[0])
         stats_file = "/tmp/turing-screen-refresh.json";
@@ -393,6 +396,8 @@ int main(int argc, char **argv)
             root = v;
         } else if (!strcmp(name, "--preview")) {
             preview_path = v;
+        } else if (!strcmp(name, "--preview-raw")) {
+            preview_raw_path = v;
         } else if (!strcmp(name, "--stats-file")) {
             stats_file = v;
         } else if (!strcmp(name, "--iface")) {
@@ -429,6 +434,13 @@ int main(int argc, char **argv)
         } else if (!strcmp(name, "--delta")) {
             if (parse_int_arg(name, v, &n) != 0) return 2;
             cfg.delta = n ? 1 : 0;
+        } else if (!strcmp(name, "--rotation")) {
+            if (parse_int_arg(name, v, &n) != 0) return 2;
+            if (n != 0 && n != 90 && n != 180 && n != 270) {
+                fprintf(stderr, "turing-screen: invalid rotation '%s' (use 0, 90, 180 or 270)\n", v);
+                return 2;
+            }
+            cfg.rotation = n;
         } else if (!strcmp(name, "--wait-panel")) {
             if (parse_int_arg(name, v, &wait_panel_ms) != 0 || wait_panel_ms < 0) return 2;
         } else {
@@ -463,7 +475,7 @@ int main(int argc, char **argv)
 
     /* A production daemon (port=auto) is demand-driven: no daemon, sampling
      * thread or open tty while the Turing display is absent. */
-    int dry_run = (preview_path && !send);
+    int dry_run = ((preview_path || preview_raw_path) && !send);
     if (!once && !dry_run && !strcmp(cfg.port, "auto")) {
         char dev[160];
         if (ts_screen_find_target(dev, sizeof(dev)) != 0) {
@@ -478,18 +490,22 @@ int main(int argc, char **argv)
         return 1;
     }
     uint16_t *fb = malloc((size_t)TS_SCREEN_W * TS_SCREEN_H * sizeof(uint16_t));
-    if (!fb) {
+    uint16_t *raw = malloc((size_t)TS_SCREEN_W * TS_SCREEN_H * sizeof(uint16_t));
+    if (!fb || !raw) {
+        free(fb); free(raw);
         fprintf(stderr, "turing-screen: out of memory\n");
         ts_monitor_destroy(mon);
         return 1;
     }
     if (ts_render_init() != 0) {
         fprintf(stderr, "turing-screen: font init failed\n");
-        free(fb);
+        free(fb); free(raw);
         ts_monitor_destroy(mon);
         return 1;
     }
 
+    int vw = TS_SCREEN_W, vh = TS_SCREEN_H;
+    ts_view_dimensions(cfg.rotation, &vw, &vh);
     ts_snapshot snap;
     int rc = 0;
     double settle = cfg.interval < 1.0 ? cfg.interval : 1.0;
@@ -498,22 +514,34 @@ int main(int argc, char **argv)
         ts_monitor_sample(mon, &snap);
         sleep_interruptible(settle);
         ts_monitor_sample(mon, &snap);
-        ts_render(fb, &snap, &cfg, (long long)time(NULL));
-        if (json) print_json(&snap);
+        ts_render_view(fb, &snap, &cfg, (long long)time(NULL), &vw, &vh);
+        if (ts_rotate_to_panel(raw, fb, vw, vh, cfg.rotation) != 0) {
+            fprintf(stderr, "turing-screen: invalid view/rotation combination\n");
+            free(raw); free(fb); ts_monitor_destroy(mon); return 1;
+        }
+        if (json) print_json(&snap, &cfg, vw, vh);
         if (preview_path) {
-            if (ts_write_png(preview_path, fb, TS_SCREEN_W, TS_SCREEN_H) != 0) {
+            if (ts_write_png(preview_path, fb, vw, vh) != 0) {
                 fprintf(stderr, "turing-screen: failed to write preview %s\n", preview_path);
                 rc = 1;
             } else {
-                fprintf(stderr, "turing-screen: preview written to %s\n", preview_path);
+                fprintf(stderr, "turing-screen: preview written to %s (%dx%d logical, rotation=%d deg)\n", preview_path, vw, vh, cfg.rotation);
             }
         }
-        if (once && (send || !preview_path)) {
+        if (preview_raw_path) {
+            if (ts_write_png(preview_raw_path, raw, TS_SCREEN_W, TS_SCREEN_H) != 0) {
+                fprintf(stderr, "turing-screen: failed to write raw preview %s\n", preview_raw_path);
+                rc = 1;
+            } else {
+                fprintf(stderr, "turing-screen: raw panel preview written to %s (480x320, rotation=%d deg)\n", preview_raw_path, cfg.rotation);
+            }
+        }
+        if (once && (send || (!preview_path && !preview_raw_path))) {
             ts_screen *scr = open_and_init_panel(&cfg);
             if (!scr) {
                 rc = 1;
             } else {
-                if (ts_screen_send_frame(scr, fb, TS_SCREEN_W, TS_SCREEN_H) != 0) {
+                if (ts_screen_send_frame(scr, raw, TS_SCREEN_W, TS_SCREEN_H) != 0) {
                     fprintf(stderr, "turing-screen: sending frame failed\n");
                     rc = 1;
                 } else {
@@ -523,14 +551,15 @@ int main(int argc, char **argv)
                 ts_screen_close(scr);
             }
         }
+        free(raw);
         free(fb);
         ts_monitor_destroy(mon);
         return rc;
     }
 
     /* ---- demand-driven daemon: sampler and display are offset by T/2 ---- */
-    fprintf(stderr, "turing-screen: starting monitor loop (iface=%s temp=%s disk=%s interval=%.3fs)\n",
-            cfg.iface, cfg.temp_source, cfg.disk, cfg.interval);
+    fprintf(stderr, "turing-screen: starting monitor loop (iface=%s temp=%s disk=%s rotation=%d interval=%.3fs)\n",
+            cfg.iface, cfg.temp_source, cfg.disk, cfg.rotation, cfg.interval);
     ts_monitor_sample(mon, &snap); /* rate baseline, not displayed */
     g_origin = ts_now();
 #ifdef _WIN32
@@ -580,19 +609,20 @@ int main(int argc, char **argv)
             if (!scr) retry_at = ts_now() + 3.0;
         }
         double r0 = ts_now();
-        ts_render(fb, &shown_snap, &cfg, (long long)time(NULL));
+        ts_render_view(fb, &shown_snap, &cfg, (long long)time(NULL), &vw, &vh);
+        ts_rotate_to_panel(raw, fb, vw, vh, cfg.rotation);
         double render_s = ts_now() - r0;
-        if (json) print_json(&shown_snap);
+        if (json) print_json(&shown_snap, &cfg, vw, vh);
         if (scr) {
             int nrc, nr = 0;
             size_t np = 0;
             int full = !cfg.delta || !prev || !have_prev;
             double t0 = ts_now();
             if (full) {
-                nrc = ts_screen_send_frame(scr, fb, TS_SCREEN_W, TS_SCREEN_H);
+                nrc = ts_screen_send_frame(scr, raw, TS_SCREEN_W, TS_SCREEN_H);
                 if (nrc == 0) { nr = 1; np = (size_t)TS_SCREEN_W * TS_SCREEN_H; }
             } else {
-                nrc = ts_screen_send_diff(scr, prev, fb, TS_SCREEN_W, TS_SCREEN_H, &nr, &np);
+                nrc = ts_screen_send_diff(scr, prev, raw, TS_SCREEN_W, TS_SCREEN_H, &nr, &np);
             }
             double send_s = ts_now() - t0;
             if (nrc != 0) {
@@ -615,7 +645,7 @@ int main(int argc, char **argv)
                 }
             } else {
                 if (cfg.delta && prev) {
-                    memcpy(prev, fb, (size_t)TS_SCREEN_W * TS_SCREEN_H * sizeof(uint16_t));
+                    memcpy(prev, raw, (size_t)TS_SCREEN_W * TS_SCREEN_H * sizeof(uint16_t));
                     have_prev = 1;
                 }
                 double total_ms = (render_s + send_s) * 1000.0;
@@ -649,6 +679,7 @@ int main(int argc, char **argv)
     if (scr) ts_screen_close(scr);
     remove(stats_file);
     free(prev);
+    free(raw);
     free(fb);
     ts_monitor_destroy(mon);
     return 0;

@@ -1,0 +1,5 @@
+rotation   0: view=480x320 raw=480x320 inverse-transform pixels mismatch=0 -> PASS
+rotation  90: view=320x480 raw=480x320 inverse-transform pixels mismatch=0 -> PASS
+rotation 180: view=480x320 raw=480x320 inverse-transform pixels mismatch=0 -> PASS
+rotation 270: view=320x480 raw=480x320 inverse-transform pixels mismatch=0 -> PASS
+RESULT: ROTATION PIXEL TESTS PASSED failures 0

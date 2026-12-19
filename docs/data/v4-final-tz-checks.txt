@@ -1,0 +1,5 @@
+CST-8  (router /etc/TZ, Asia/Shanghai): 13:53:19 (expected 13:53:19) PASS
+UTC0   (NTP epoch in UTC): 05:53:19 (expected 05:53:19) PASS
+EST5EDT (winter standard time, UTC-5): 00:53:19 (expected 00:53:19) PASS
+CST-8  (switch back within same process): 13:53:19 (expected 13:53:19) PASS
+RESULT: TZ TESTS PASSED (0 failures)

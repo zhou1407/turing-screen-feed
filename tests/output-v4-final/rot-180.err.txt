@@ -1,0 +1,2 @@
+turing-screen: preview written to C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v4-final\rot-180.png (480x320 logical, rotation=180 deg)
+turing-screen: raw panel preview written to C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v4-final\rot-180-raw.png (480x320, rotation=180 deg)

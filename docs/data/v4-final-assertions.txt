@@ -1,0 +1,76 @@
+PASS rotation 0: JSON advertises 480x320 logical view
+PASS rotation 0: all four cores sampled
+PASS rotation 0: per-core usage/frequency retained
+PASS rotation 0: all six temperature sources in requested order
+PASS rotation 0: removed thread display / CPU paging fields absent
+PASS rotation 0: memory, disk, network retained
+PASS rotation 0: upright PNG 480x320
+PASS rotation 0: panel-facing raw PNG always 480x320
+PASS rotation 90: JSON advertises 320x480 logical view
+PASS rotation 90: all four cores sampled
+PASS rotation 90: per-core usage/frequency retained
+PASS rotation 90: all six temperature sources in requested order
+PASS rotation 90: removed thread display / CPU paging fields absent
+PASS rotation 90: memory, disk, network retained
+PASS rotation 90: upright PNG 320x480
+PASS rotation 90: panel-facing raw PNG always 480x320
+PASS rotation 180: JSON advertises 480x320 logical view
+PASS rotation 180: all four cores sampled
+PASS rotation 180: per-core usage/frequency retained
+PASS rotation 180: all six temperature sources in requested order
+PASS rotation 180: removed thread display / CPU paging fields absent
+PASS rotation 180: memory, disk, network retained
+PASS rotation 180: upright PNG 480x320
+PASS rotation 180: panel-facing raw PNG always 480x320
+PASS rotation 270: JSON advertises 320x480 logical view
+PASS rotation 270: all four cores sampled
+PASS rotation 270: per-core usage/frequency retained
+PASS rotation 270: all six temperature sources in requested order
+PASS rotation 270: removed thread display / CPU paging fields absent
+PASS rotation 270: memory, disk, network retained
+PASS rotation 270: upright PNG 320x480
+PASS rotation 270: panel-facing raw PNG always 480x320
+PASS portrait 1C: JSON/view reports all 1 cores, no paging
+PASS portrait 1C: per-core usage/freq values match fixture
+PASS portrait 1C: six short temperature labels retained
+PASS portrait 1C: upright PNG 320x480
+PASS portrait 1C: raw PNG 480x320
+PASS portrait 2C: JSON/view reports all 2 cores, no paging
+PASS portrait 2C: per-core usage/freq values match fixture
+PASS portrait 2C: six short temperature labels retained
+PASS portrait 2C: upright PNG 320x480
+PASS portrait 2C: raw PNG 480x320
+PASS portrait 4C: JSON/view reports all 4 cores, no paging
+PASS portrait 4C: per-core usage/freq values match fixture
+PASS portrait 4C: six short temperature labels retained
+PASS portrait 4C: upright PNG 320x480
+PASS portrait 4C: raw PNG 480x320
+PASS portrait 6C: JSON/view reports all 6 cores, no paging
+PASS portrait 6C: per-core usage/freq values match fixture
+PASS portrait 6C: six short temperature labels retained
+PASS portrait 6C: upright PNG 320x480
+PASS portrait 6C: raw PNG 480x320
+PASS portrait 8C: JSON/view reports all 8 cores, no paging
+PASS portrait 8C: per-core usage/freq values match fixture
+PASS portrait 8C: six short temperature labels retained
+PASS portrait 8C: upright PNG 320x480
+PASS portrait 8C: raw PNG 480x320
+PASS portrait temp count 1: ordered auto-layout input and 320x480 view
+PASS portrait temp count 2: ordered auto-layout input and 320x480 view
+PASS portrait temp count 3: ordered auto-layout input and 320x480 view
+PASS portrait temp count 4: ordered auto-layout input and 320x480 view
+PASS portrait temp count 5: ordered auto-layout input and 320x480 view
+PASS portrait-four-nostats: layout produced with four cores + six temps
+PASS portrait-four-memonly: layout produced with four cores + six temps
+PASS portrait-four-diskonly: layout produced with four cores + six temps
+PASS UCI option rotation 270 parsed
+PASS invalid UCI rotation warned and safely defaulted to 0
+PASS config lacking rotation defaults to 0
+PASS invalid --rotation rejected (exit 2, no output)
+PASS CLI --rotation 180 overrides legacy config
+PASS TZ harness: CST-8, UTC, EST winter, switch-back all pass
+PASS Pillow: every raw frame inverse-transforms exactly to upright view
+PASS threshold/single-bar pixel harness: 42 PASS, 0 failures
+PASS delta geometry + rendered-frame regression passed
+SUMMARY 74 PASS, 0 FAIL
+ALL V4 ASSERTIONS PASSED

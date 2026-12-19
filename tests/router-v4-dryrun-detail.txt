@@ -1,0 +1,54 @@
+====JSON-0====
+{"hostname":"H69K","uptime_sec":72979,"rotation":0,"view_width":480,"view_height":320,"cpu":{"ncpu":4,"shown":4,"avg_usage":1.53,"cores":[{"usage":2.08,"freq_mhz":816.0},{"usage":0.00,"freq_mhz":816.0},{"usage":2.04,"freq_mhz":816.0},{"usage":2.00,"freq_mhz":816.0}]},"net":{"iface":"br-lan","present":1,"rx_bps":1129.1,"tx_bps":0.0,"link_mbps":1000,"up":1},"temp":{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":43.125},"temps":[{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":43.125},{"valid":1,"id":"hwmon1/temp1_input","short_label":"GPU","label":"gpu_thermal: temp1","temp_c":41.250},{"valid":1,"id":"hwmon3/temp1_input","short_label":"WiFi 0","label":"mt7915_phy0: temp1","temp_c":44.000},{"valid":1,"id":"hwmon4/temp1_input","short_label":"WiFi 1","label":"mt7915_phy1: temp1","temp_c":44.000},{"valid":1,"id":"thermal_zone0","short_label":"CPU TZ","label":"cpu-thermal","temp_c":43.125},{"valid":1,"id":"thermal_zone1","short_label":"GPU TZ","label":"gpu-thermal","temp_c":41.250}],"mem":{"total_kb":4026932,"available_kb":3697476,"used_kb":329456,"used_pct":8.18},"disk":{"valid":1,"mount":"/overlay","source":"/dev/loop0","fstype":"f2fs","total_kb":734016,"available_kb":629160,"used_kb":104856,"used_pct":14.29}}
+
+====ERR-0====
+turing-screen: loaded config /etc/config/turing-screen
+turing-screen: preview written to /tmp/ts-v4-preview/preview-0.png (480x320 logical, rotation=0°)
+turing-screen: raw panel preview written to /tmp/ts-v4-preview/raw-0.png (480x320, rotation=0°)
+====JSON-90====
+{"hostname":"H69K","uptime_sec":72980,"rotation":90,"view_width":320,"view_height":480,"cpu":{"ncpu":4,"shown":4,"avg_usage":4.54,"cores":[{"usage":6.25,"freq_mhz":816.0},{"usage":2.04,"freq_mhz":816.0},{"usage":5.88,"freq_mhz":816.0},{"usage":4.00,"freq_mhz":816.0}]},"net":{"iface":"br-lan","present":1,"rx_bps":653.3,"tx_bps":0.0,"link_mbps":1000,"up":1},"temp":{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":43.125},"temps":[{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":43.125},{"valid":1,"id":"hwmon1/temp1_input","short_label":"GPU","label":"gpu_thermal: temp1","temp_c":41.250},{"valid":1,"id":"hwmon3/temp1_input","short_label":"WiFi 0","label":"mt7915_phy0: temp1","temp_c":44.000},{"valid":1,"id":"hwmon4/temp1_input","short_label":"WiFi 1","label":"mt7915_phy1: temp1","temp_c":44.000},{"valid":1,"id":"thermal_zone0","short_label":"CPU TZ","label":"cpu-thermal","temp_c":43.125},{"valid":1,"id":"thermal_zone1","short_label":"GPU TZ","label":"gpu-thermal","temp_c":41.250}],"mem":{"total_kb":4026932,"available_kb":3693808,"used_kb":333124,"used_pct":8.27},"disk":{"valid":1,"mount":"/overlay","source":"/dev/loop0","fstype":"f2fs","total_kb":734016,"available_kb":629160,"used_kb":104856,"used_pct":14.29}}
+
+====ERR-90====
+turing-screen: loaded config /etc/config/turing-screen
+turing-screen: preview written to /tmp/ts-v4-preview/preview-90.png (320x480 logical, rotation=90°)
+turing-screen: raw panel preview written to /tmp/ts-v4-preview/raw-90.png (480x320, rotation=90°)
+====JSON-180====
+{"hostname":"H69K","uptime_sec":72980,"rotation":180,"view_width":480,"view_height":320,"cpu":{"ncpu":4,"shown":4,"avg_usage":2.52,"cores":[{"usage":6.00,"freq_mhz":816.0},{"usage":2.04,"freq_mhz":816.0},{"usage":2.04,"freq_mhz":816.0},{"usage":0.00,"freq_mhz":816.0}]},"net":{"iface":"br-lan","present":1,"rx_bps":617.5,"tx_bps":262.9,"link_mbps":1000,"up":1},"temp":{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":43.125},"temps":[{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":43.125},{"valid":1,"id":"hwmon1/temp1_input","short_label":"GPU","label":"gpu_thermal: temp1","temp_c":41.250},{"valid":1,"id":"hwmon3/temp1_input","short_label":"WiFi 0","label":"mt7915_phy0: temp1","temp_c":44.000},{"valid":1,"id":"hwmon4/temp1_input","short_label":"WiFi 1","label":"mt7915_phy1: temp1","temp_c":44.000},{"valid":1,"id":"thermal_zone0","short_label":"CPU TZ","label":"cpu-thermal","temp_c":43.125},{"valid":1,"id":"thermal_zone1","short_label":"GPU TZ","label":"gpu-thermal","temp_c":40.625}],"mem":{"total_kb":4026932,"available_kb":3693332,"used_kb":333600,"used_pct":8.28},"disk":{"valid":1,"mount":"/overlay","source":"/dev/loop0","fstype":"f2fs","total_kb":734016,"available_kb":629160,"used_kb":104856,"used_pct":14.29}}
+
+====ERR-180====
+turing-screen: loaded config /etc/config/turing-screen
+turing-screen: preview written to /tmp/ts-v4-preview/preview-180.png (480x320 logical, rotation=180°)
+turing-screen: raw panel preview written to /tmp/ts-v4-preview/raw-180.png (480x320, rotation=180°)
+====JSON-270====
+{"hostname":"H69K","uptime_sec":72981,"rotation":270,"view_width":320,"view_height":480,"cpu":{"ncpu":4,"shown":4,"avg_usage":4.49,"cores":[{"usage":6.12,"freq_mhz":1992.0},{"usage":3.92,"freq_mhz":1992.0},{"usage":4.00,"freq_mhz":1992.0},{"usage":3.92,"freq_mhz":1992.0}]},"net":{"iface":"br-lan","present":1,"rx_bps":537.8,"tx_bps":171.3,"link_mbps":1000,"up":1},"temp":{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":43.125},"temps":[{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":43.125},{"valid":1,"id":"hwmon1/temp1_input","short_label":"GPU","label":"gpu_thermal: temp1","temp_c":40.625},{"valid":1,"id":"hwmon3/temp1_input","short_label":"WiFi 0","label":"mt7915_phy0: temp1","temp_c":44.000},{"valid":1,"id":"hwmon4/temp1_input","short_label":"WiFi 1","label":"mt7915_phy1: temp1","temp_c":44.000},{"valid":1,"id":"thermal_zone0","short_label":"CPU TZ","label":"cpu-thermal","temp_c":43.125},{"valid":1,"id":"thermal_zone1","short_label":"GPU TZ","label":"gpu-thermal","temp_c":41.250}],"mem":{"total_kb":4026932,"available_kb":3689496,"used_kb":337436,"used_pct":8.38},"disk":{"valid":1,"mount":"/overlay","source":"/dev/loop0","fstype":"f2fs","total_kb":734016,"available_kb":629160,"used_kb":104856,"used_pct":14.29}}
+
+====ERR-270====
+turing-screen: loaded config /etc/config/turing-screen
+turing-screen: preview written to /tmp/ts-v4-preview/preview-270.png (320x480 logical, rotation=270°)
+turing-screen: raw panel preview written to /tmp/ts-v4-preview/raw-270.png (480x320, rotation=270°)
+====DATE====
+2026-12-19 14:05:14 CST +0800
+CST-8
+
+====UBUS====
+{
+	"localtime": 1797689114,
+	"unixtime": 1797660314,
+	"uptime": 72994,
+	"load": [
+		41344,
+		33568,
+		27936
+	],
+	"memory": {
+		"total": 4123578368,
+		"free": 3615342592,
+		"shared": 24449024,
+		"buffered": 44957696,
+		"available": 3783073792,
+		"cached": 185737216
+====PRODUCTION====
+16660
+c79a0bfa3d613d748a052cc6db209eaf46656535d026e6a300c9492250218309  /usr/bin/turing-screen
+0875bbe04a999c84de0f500e1a2ae46b78963426edfe0dbfc1a0c95cded451b3  /etc/config/turing-screen
+{"pid":16660,"interval_ms":500.000,"offset_ms":250.000,"frames":1885,"steady_samples":32,"avg_refresh_ms":136.047,"min_refresh_ms":83.876,"max_refresh_ms":195.503,"last_refresh_ms":134.479,"full_frames":1,"avg_full_refresh_ms":1782.688,"measured":1}

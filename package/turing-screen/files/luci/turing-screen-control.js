@@ -108,7 +108,9 @@ var CSS = [
 '.ts-live{display:inline-flex;align-items:center;gap:6px;font:500 11px/1.4 "JetBrains Mono",Consolas,monospace;letter-spacing:.06em;color:#7bd6e3}',
 '.ts-live:before{content:"";width:6px;height:6px;border-radius:50%;background:#45d5e4}',
 '.ts-shot{border-radius:12px;overflow:hidden;background:#08131f;border:1px solid rgba(146,216,231,.2);line-height:0}',
-'.ts-shot img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain}',
+'.ts-shot img{display:block;width:100%;height:auto;object-fit:contain}',
+		'.ts-shot.is-portrait{background:linear-gradient(135deg,#08131f,#0d1d2a)}',
+		'.ts-shot.is-portrait img{width:auto;max-width:100%;max-height:520px;margin:0 auto}',
 '.ts-preview-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;min-height:34px;flex-wrap:wrap}',
 '.ts-preview-meta small{font-size:12px;color:#82a9b8;font-variant-numeric:tabular-nums}',
 '.ts-btn-refresh{border:1px solid rgba(106,220,233,.35);background:rgba(36,157,175,.14);color:#a8edf4;border-radius:8px;padding:6px 13px;font-size:13px;line-height:1.5;cursor:pointer;min-height:32px}',
@@ -211,6 +213,8 @@ return view.extend({
 		var selectedIface = String(val('iface', 'auto'));
 		var selectedPort = String(val('port', 'auto'));
 		var selectedDisk = String(val('disk', 'auto'));
+		var selectedRotation = String(parseInt(val('rotation', '0'), 10) || 0);
+		if (['0', '90', '180', '270'].indexOf(selectedRotation) < 0) selectedRotation = '0';
 
 		function field(label, control, hint) {
 			return E('label', { 'class': 'ts-field' }, [E('span', { 'class': 'ts-label' }, label), control, hint ? E('small', { 'class': 'ts-hint' }, hint) : '']);
@@ -251,6 +255,12 @@ return view.extend({
 				E('div', { 'class': 'ts-switches' }, [
 					E('label', { 'class': 'ts-switch' }, [E('input', { id: 'ts-enabled', type: 'checkbox' }), E('span', {}, '启用屏幕服务（关闭后释放 USB 串口）')])
 				]),
+				field('屏幕方向（安装转角）', E('select', { id: 'ts-rotation' }, [
+					E('option', { value: '0' }, '0° · 横向仪表盘（480×320）'),
+					E('option', { value: '90' }, '90° · 顺时针安装，竖屏布局（320×480）'),
+					E('option', { value: '180' }, '180° · 倒置安装，横向倒转显示（480×320）'),
+					E('option', { value: '270' }, '270° · 逆时针安装，竖屏布局（320×480）')
+				]), '按屏幕实际安装方向选择。90°/270° 使用单独设计的竖屏排版，并自动把原始 480×320 面板帧软件旋转；180° 保持横向内容布局，只把整帧倒转。下方预览为装好后正看的逻辑界面。'),
 				E('div', { 'class': 'ts-two' }, [
 					field(['亮度 ', E('output', { 'id': 'ts-brightness-out', for: 'ts-brightness' }, '')], E('input', { id: 'ts-brightness', type: 'range', min: '0', max: '100', step: '1' })),
 					field('刷新间隔（秒）', E('input', { id: 'ts-interval', type: 'number', min: '0.001', step: '0.001', inputmode: 'decimal' }), E('span', {}, [E('span', { 'class': 'ts-presets' }, presetBtns), E('span', { id: 'ts-refresh-note', style: 'display:block;margin-top:4px' }, '正在读取实测刷新耗时…')]))
@@ -287,7 +297,7 @@ return view.extend({
 						E('label', { 'class': 'ts-switch' }, [E('input', { id: 'ts-mirror', type: 'checkbox' }), E('span', {}, '左右镜像（mirror）')]),
 						E('label', { 'class': 'ts-switch' }, [E('input', { id: 'ts-delta', type: 'checkbox' }), E('span', {}, '增量刷新（delta）')])
 					]),
-					E('p', { 'class': 'ts-hint' }, 'delta 开启时首帧仍为整屏，之后只发送变化的矩形；关闭则每帧发送完整 480×320 图画。修改朝向或亮度后应用会重新初始化屏幕。')
+					E('p', { 'class': 'ts-hint' }, 'delta 开启时首帧仍为整屏，之后只发送变化的矩形；关闭则每帧发送完整 480×320 图画。修改方向、invert/mirror 或亮度后应用会重新初始化屏幕；方向由软件旋转，invert/mirror 是面板控制器的附加扫描选项。')
 				])
 			])
 		];
@@ -318,8 +328,8 @@ return view.extend({
 		var previewMeta = E('small', { id: 'ts-preview-meta' }, '点击刷新，读取路由器实时样本');
 		var previewImg = E('img', { id: 'ts-preview-img', alt: '图灵屏实时画面预览（480×320）' });
 		var previewCard = E('section', { 'class': 'ts-preview-card', 'aria-label': '屏幕预览' }, [
-			E('div', { 'class': 'ts-eyebrow' }, [E('strong', {}, '屏幕预览'), E('span', { 'class': 'ts-live' }, 'DRY RUN · 实时样本')]),
-			E('div', { 'class': 'ts-shot' }, previewImg),
+			E('div', { 'class': 'ts-eyebrow' }, [E('strong', {}, '屏幕预览'), E('span', { 'id': 'ts-rotation-badge', 'class': 'ts-live' }, '0° · 480×320')]),
+			E('div', { 'class': 'ts-shot', id: 'ts-shot' }, previewImg),
 			E('div', { 'class': 'ts-preview-meta' }, [previewMeta, E('button', { id: 'ts-refresh', type: 'button', 'class': 'ts-btn-refresh' }, '刷新预览')]),
 			E('div', { 'class': 'ts-metrics' }, [
 				E('div', { 'class': 'ts-metric' }, [E('span', {}, 'CPU AVG'), E('strong', { id: 'ts-m-cpu' }, '—')]),
@@ -352,6 +362,7 @@ return view.extend({
 		setChecked('ts-show-disk', bool(val('show_disk', '1'), true));
 		setChecked('ts-invert', bool(val('invert', '0'), false));
 		setChecked('ts-mirror', bool(val('mirror', '0'), false));
+		q('ts-rotation').value = selectedRotation;
 		setChecked('ts-delta', bool(val('delta', '1'), true));
 		q('ts-disk').value = selectedDisk;
 		q('ts-iface').value = selectedIface;
@@ -444,6 +455,11 @@ return view.extend({
 			var dk = j.disk || {};
 			q('ts-m-disk').textContent = dk.valid ? (dk.mount + ' · ' + Number(dk.used_pct).toFixed(1) + '% · ' + fmtMiB(dk.used_kb / 1024) + ' / ' + fmtMiB(dk.total_kb / 1024)) : '—';
 			q('ts-m-disk').title = dk.valid ? (dk.source + ' · ' + dk.fstype + ' · 可用 ' + fmtMiB(dk.available_kb / 1024)) : '未选择或未发现可写的存储文件系统';
+			var rot = Number(j.rotation) || 0, vw = Number(j.view_width) || 480, vh = Number(j.view_height) || 320;
+			q('ts-shot').classList.toggle('is-portrait', vh > vw);
+			q('ts-rotation-badge').textContent = String(rot).padStart(3, '0') + '° · ' + vw + '×' + vh;
+			q('ts-rotation-badge').title = rot === 180 ? '安装倒置：原始 480×320 帧旋转 180°' : (vh > vw ? '原生竖屏排版；原始 480×320 面板帧软件旋转 ' + rot + '°' : '正常横向排版');
+			q('ts-preview-img').alt = '图灵屏实时画面预览（' + vw + '×' + vh + '，旋转 ' + rot + '°）';
 			q('ts-preview-meta').textContent = '实际采样 ' + j.cpu.shown + ' 核 · ' + j.net.iface + ' · ' + (dk.valid ? dk.mount : '磁盘 —') + ' · ' + new Date().toLocaleTimeString();
 			q('ts-m-rx').title = j.net.iface + ' RX ' + fmtRate(j.net.rx_bps);
 			q('ts-m-tx').title = j.net.iface + ' TX ' + fmtRate(j.net.tx_bps);
@@ -492,6 +508,7 @@ return view.extend({
 				invert: q('ts-invert').checked ? '1' : '0',
 				mirror: q('ts-mirror').checked ? '1' : '0',
 				delta: q('ts-delta').checked ? '1' : '0',
+				rotation: q('ts-rotation').value || '0',
 				port: q('ts-port').value || 'auto'
 			};
 		}

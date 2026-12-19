@@ -1,0 +1,54 @@
+{
+  "version": "4.0.0",
+  "built": "2026-12-19T06:22:10.249Z",
+  "targets": [
+    {
+      "target": "x86_64-windows-gnu",
+      "out": "build\\win\\turing-screen.exe",
+      "bytes": 1097728,
+      "sha256": "b7a654bf5441a995c19691fa1b2fd05cddcc0b9d45c9385a6a0479de34a52f54",
+      "ms": 6133,
+      "warnings": 0
+    },
+    {
+      "target": "x86_64-linux-musl",
+      "out": "build\\cross\\x86_64-linux-musl\\turing-screen",
+      "bytes": 2976424,
+      "sha256": "594d38fd9ea97468e6caab9af5d07bd9a175aba7e02f34501bd67b91fe3779ec",
+      "ms": 5048,
+      "warnings": 0
+    },
+    {
+      "target": "aarch64-linux-musl",
+      "out": "build\\cross\\aarch64-linux-musl\\turing-screen",
+      "bytes": 3054936,
+      "sha256": "a6cd97203d595c7bfd4b8214a10faaba58cb41806325d570c670cf48951ffe7b",
+      "ms": 4876,
+      "warnings": 0
+    },
+    {
+      "target": "arm-linux-musleabihf",
+      "out": "build\\cross\\arm-linux-musleabihf\\turing-screen",
+      "bytes": 2695908,
+      "sha256": "ef25978280103704c220cefa9e00b18dfb687084b15046821ae60686631ddf0d",
+      "ms": 4617,
+      "warnings": 0
+    },
+    {
+      "target": "mipsel-linux-musleabi",
+      "out": "build\\cross\\mipsel-linux-musleabi\\turing-screen",
+      "bytes": 2637516,
+      "sha256": "c44ab9304689e393f172ec2dcda5ba882c0e52f74c4d4c2ed936a33ed3bd7ae8",
+      "ms": 3810,
+      "warnings": 0
+    },
+    {
+      "target": "mips-linux-musleabi",
+      "out": "build\\cross\\mips-linux-musleabi\\turing-screen",
+      "bytes": 2645392,
+      "sha256": "6bdf1327db17c23f703e859da43be04609bf8c711a230dcd5db1a6188ebbd565",
+      "ms": 3826,
+      "warnings": 0
+    }
+  ]
+}

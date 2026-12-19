@@ -1,0 +1,2 @@
+turing-screen: loaded config C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v4-final\rotation-legacy.config
+turing-screen: preview written to C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v4-final\cfg-rotation-legacy.png (480x320 logical, rotation=0 deg)

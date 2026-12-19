@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define TS_VERSION "3.0.0"
+#define TS_VERSION "4.0.0"
 #define TS_SCREEN_W 480
 #define TS_SCREEN_H 320
 #define TS_MAX_CORES 64
@@ -24,6 +24,7 @@ typedef struct {
     int invert;            /* 1 = orientation arg 3 (flipped), 0 = normal landscape arg 2 */
     int mirror;            /* 1 = opcode 122 body byte 0 = 1, 0 = normal (vendor mirrorMode) */
     int delta;             /* 1 = send only changed rectangles on later daemon frames */
+    int rotation;          /* physical mount angle clockwise: 0, 90, 180 or 270 degrees */
 } ts_config;
 
 typedef struct {
@@ -106,6 +107,9 @@ void ts_list_disks(const char *root);
 /* render.c */
 int ts_render_init(void);
 void ts_render(uint16_t *fb, const ts_snapshot *s, const ts_config *cfg, long long now_epoch);
+int ts_view_dimensions(int rotation, int *w, int *h);
+void ts_render_view(uint16_t *fb, const ts_snapshot *s, const ts_config *cfg, long long now_epoch, int *w, int *h);
+int ts_rotate_to_panel(uint16_t *dst, const uint16_t *view, int vw, int vh, int rotation);
 
 /* screen.c: Turing 3.5" USB CDC-ACM panel protocol */
 typedef struct ts_screen ts_screen;

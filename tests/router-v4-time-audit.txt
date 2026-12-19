@@ -1,0 +1,77 @@
+date
+Sat Dec 19 13:53:18 CST 2026
++0800
+CST
+epoch
+1797659599
+TZ=
+/etc/TZ
+CST-8
+system
+system.@system[0].hostname='H69K'
+system.@system[0].timezone='CST-8'
+system.@system[0].zonename='Asia/Shanghai'
+system.ntp=timeserver
+system.ntp.server='ntp.tencent.com' 'ntp1.aliyun.com' 'ntp.ntsc.ac.cn' 'cn.ntp.org.cn'
+localtime
+lrwxrwxrwx    1 root     root            14 Dec 11 15:57 /etc/localtime -> /tmp/localtime
+exists:/etc/config/system
+ubus
+{
+	"localtime": 1797688399,
+	"unixtime": 1797659599,
+	"uptime": 72278,
+	"load": [
+		33184,
+		26464,
+		23168
+	],
+	"memory": {
+		"total": 4123578368,
+		"free": 3623759872,
+		"shared": 17657856,
+		"buffered": 44957696,
+		"available": 3791491072,
+		"cached": 178946048
+	},
+	"root": {
+		"total": 734016,
+		"free": 629160,
+		"used": 104856,
+		"avail": 629160
+	},
+	"tmp": {
+		"total": 2013464,
+		"free": 1996224,
+		"used": 17240,
+		"avail": 1996224
+	},
+	"swap": {
+		"total": 0,
+		"free": 0
+	}
+}
+
+chrony
+/usr/sbin/ntpd
+ 4053 root      1528 S    {ntpd} /sbin/ujail -t 5 -n ntpd -U ntp -G ntp -C /et
+ 4141 ntp       1344 S    /usr/sbin/ntpd -n -N -S /usr/sbin/ntpd-hotplug -p nt
+23865 root      1528 S    {dnsmasq} /sbin/ujail -t 5 -n dnsmasq -C /etc/capabi
+23891 dnsmasq   4884 S    /usr/sbin/dnsmasq -C /var/etc/dnsmasq.conf.cfg01411c
+24070 dnsmasq   4848 S    /tmp/etc/passwall/bin/dnsmasq_default -k -C /tmp/etc
+daemon-env
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+config
+turing-screen.main=turing-screen
+turing-screen.main.enabled='1'
+turing-screen.main.port='auto'
+turing-screen.main.iface='br-lan'
+turing-screen.main.temp_source='hwmon0/temp1_input,hwmon1/temp1_input,hwmon3/temp1_input,hwmon4/temp1_input,thermal_zone0,thermal_zone1'
+turing-screen.main.brightness='80'
+turing-screen.main.interval='0.5'
+turing-screen.main.show_memory='1'
+turing-screen.main.invert='0'
+turing-screen.main.mirror='0'
+turing-screen.main.delta='1'
+turing-screen.main.show_disk='1'
+turing-screen.main.disk='auto'
