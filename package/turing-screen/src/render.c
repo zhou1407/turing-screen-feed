@@ -369,9 +369,10 @@ static void fmt_mem_compact(char *b, size_t n, double used_kb, double total_kb)
 
 static uint16_t load_color(double usage)
 {
-    if (usage >= 85.0) return C_RED;
-    if (usage >= 60.0) return C_AMBER;
-    return C_CYAN;
+    /* Requested pressure scale: 0..<40 green, 40..<80 amber/yellow, >=80 red. */
+    if (usage >= 80.0) return C_RED;
+    if (usage >= 40.0) return C_AMBER;
+    return C_GREEN;
 }
 
 /* ------------------------------------------------------------------ */
@@ -427,61 +428,101 @@ static void draw_header(uint16_t *fb, const ts_snapshot *s, long long now_epoch)
 }
 
 /* ------------------------------------------------------------------ */
-/* CPU: up to 4 big cells per page, usage + relative-frequency bars     */
+/* CPU templates: every logical core is visible at once.               */
+/* Fewer cores get larger type; dense templates use more columns.      */
+/* Each core has one proportional usage bar, coloured by load level.    */
 /* ------------------------------------------------------------------ */
 
 #define CPU_Y 30
 #define CPU_HEAD_H 22
-#define CPU_ROW_H 40
-#define C_FREQ RGB565(86, 166, 214)
 
-static int cpu_rows_for(int shown)
+typedef struct {
+    int cols;
+    int rows;
+    int row_h;
+    int style; /* 0: 2x2 standard; 1: roomy 1/2-core; 2: 3-col; 3: 4-col; 4: micro fallback */
+} cpu_layout_t;
+
+static cpu_layout_t cpu_layout_for(int shown)
 {
-    if (shown <= 2)
-        return 1;
-    return 2; /* stable two-row area, including a partial last page of >4 CPUs */
+    cpu_layout_t L;
+    if (shown <= 1) { L.cols = 1; L.rows = 1; L.row_h = 46; L.style = 1; }
+    else if (shown == 2) { L.cols = 2; L.rows = 1; L.row_h = 46; L.style = 1; }
+    else if (shown <= 4) { L.cols = 2; L.rows = 2; L.row_h = 40; L.style = 0; }
+    else if (shown <= 6) { L.cols = 3; L.rows = 2; L.row_h = 40; L.style = 2; }
+    else if (shown <= 8) { L.cols = 4; L.rows = 2; L.row_h = 40; L.style = 3; }
+    else {
+        /* Complete overview fallback for unusually large CPU counts.  No
+         * page counter and no rotation: every core is still in this grid. */
+        L.cols = 8; L.rows = (shown + 7) / 8; L.row_h = 14; L.style = 4;
+    }
+    return L;
 }
 
 static int cpu_panel_height(int shown)
 {
-    return CPU_HEAD_H + cpu_rows_for(shown) * CPU_ROW_H + 2;
+    cpu_layout_t L = cpu_layout_for(shown);
+    return CPU_HEAD_H + L.rows * L.row_h + 2;
 }
 
 static void draw_core_cell(uint16_t *fb, int idx, int cx, int cy, int cellw,
-                           double usage, double mhz, double max_mhz)
+                           int row_h, int style, double usage, double mhz)
 {
     if (usage < 0) usage = 0;
     if (usage > 100) usage = 100;
     uint16_t color = load_color(usage);
-    char lab[16], pct[24], fr[28];
+    char lab[16], pct[24], fr[32];
     snprintf(lab, sizeof(lab), "C%d", idx);
     snprintf(pct, sizeof(pct), "%.0f%%", usage);
-    fmt_freq(fr, sizeof(fr), mhz, 0);
-    const ts_font_t *lf = ui(18), *pf = mono(28), *ff = mono(18);
-    float centre = (float)cy + 14.0f;
+
+    if (style == 4) {
+        /* Small but complete matrix; no numeric frequency due to width. */
+        fmt_freq(fr, sizeof(fr), mhz, 1);
+        const ts_font_t *lf = ui(13), *pf = mono(15), *ff = mono(12);
+        float c = (float)cy + 6.5f;
+        text_draw(fb, lf, (float)cx, mid_base(lf, c), lab, C_TEXT);
+        text_draw(fb, pf, (float)cx + text_width(lf, lab) + 2.0f,
+                  mid_base(pf, c), pct, C_TEXT);
+        (void)ff; (void)fr;
+        fill_rect(fb, cx, cy + 12, cellw, 1, color);
+        return;
+    }
+
+    const ts_font_t *lf, *pf, *ff;
+    int compact_freq = 0;
+    float centre;
+    if (style == 1) {
+        lf = ui(20); pf = mono(36); ff = mono(20); centre = (float)cy + 18.0f;
+    } else if (style == 2) {
+        lf = ui(18); pf = mono(30); ff = mono(17); centre = (float)cy + 15.0f;
+    } else if (style == 3) {
+        lf = ui(17); pf = mono(26); ff = mono(14); compact_freq = 1; centre = (float)cy + 14.0f;
+    } else {
+        lf = ui(18); pf = mono(28); ff = mono(18); centre = (float)cy + 14.0f;
+    }
+    fmt_freq(fr, sizeof(fr), mhz, compact_freq);
     text_draw(fb, lf, (float)cx, mid_base(lf, centre), lab, C_TEXT);
-    float px = (float)cx + text_width(lf, lab) + 7.0f;
+    float px = (float)cx + text_width(lf, lab) + (style == 1 ? 7.0f : style == 3 ? 4.0f : 7.0f);
     text_draw(fb, pf, px, mid_base(pf, centre), pct, C_TEXT);
     text_right(fb, ff, cx + cellw, mid_base(ff, centre), fr, C_MUTED);
 
-    /* Primary bar: this logical core's busy percentage (0..100). */
-    int uy = cy + 29;
-    fill_round_rect(fb, cx, uy, cellw, 5, 2, C_TRACK);
+    int uy, uh=5;
+    if (style == 1) {
+        uy = cy + 37; uh = 4;
+    } else if (style == 2) {
+        uy = cy + 32; uh = 4;
+    } else {
+        uy = cy + 29;
+    }
+    /* Primary: proportional busy time, 0..100%. */
+    fill_round_rect(fb, cx, uy, cellw, uh, 2, C_TRACK);
     int ufill = iround((double)cellw * usage / 100.0);
     if (ufill > 0)
-        fill_round_rect(fb, cx, uy, ufill, 5, 2, color);
+        fill_round_rect(fb, cx, uy, ufill, uh, 2, color);
 
-    /* Secondary bar: current frequency relative to the highest frequency
-     * among all sampled logical CPUs (so the scale stays put across pages). */
-    int fy = cy + 36;
-    fill_rect(fb, cx, fy, cellw, 2, C_LINE);
-    if (mhz > 0 && max_mhz > 0) {
-        double ratio = mhz / max_mhz;
-        if (ratio > 1.0) ratio = 1.0;
-        int ffill = iround((double)cellw * ratio);
-        if (ffill < 1) ffill = 1;
-        fill_rect(fb, cx, fy, ffill, 2, C_FREQ);
-    }
+    /* Only the proportional usage bar is drawn.  Its colour already encodes
+     * the pressure thresholds; there is deliberately no second state rail. */
+    (void)row_h;
 }
 
 static void draw_cpu_panel(uint16_t *fb, const ts_snapshot *s)
@@ -489,53 +530,49 @@ static void draw_cpu_panel(uint16_t *fb, const ts_snapshot *s)
     int shown = s->cpu.shown;
     if (shown < 0) shown = 0;
     if (shown > TS_MAX_CORES) shown = TS_MAX_CORES;
-    int start = s->cpu.first;
-    if (start < 0 || start >= shown) start = 0;
-    int window = shown - start;
-    if (window > TS_MAX_CORES_PER_PAGE) window = TS_MAX_CORES_PER_PAGE;
-    int cols = shown == 1 ? 1 : 2;
+    cpu_layout_t L = cpu_layout_for(shown);
     int x = 6, y = CPU_Y, w = TS_SCREEN_W - 12;
     int h = cpu_panel_height(shown);
     draw_panel(fb, x, y, w, h);
     fill_round_rect(fb, x + 9, y + 6, 3, 12, 1, C_CYAN);
     const ts_font_t *tf = ui(19), *sf = ui(16), *af = ui(13), *vf = mono(20);
     text_draw(fb, tf, (float)x + 17.0f, mid_base(tf, (float)y + 11.0f), "CPU", C_TEXT);
-    if (shown > TS_MAX_CORES_PER_PAGE) {
-        char extra[24];
-        snprintf(extra, sizeof(extra), "%d-%d / %d", start + 1, start + window, shown);
-        text_draw(fb, sf, (float)x + 20.0f + text_width(tf, "CPU"),
-                  mid_base(sf, (float)y + 11.5f), extra, C_MUTED);
-    }
+    char cnt[24];
+    snprintf(cnt, sizeof(cnt), "%dC", shown);
+    text_draw(fb, sf, (float)x + 22.0f + text_width(tf, "CPU"),
+              mid_base(sf, (float)y + 11.5f), cnt, C_MUTED);
     char avg[32];
     snprintf(avg, sizeof(avg), "%.1f%%", s->cpu.avg_usage);
     int ax = x + w - 10 - iround(text_width(vf, avg));
     text_draw(fb, vf, (float)ax, mid_base(vf, (float)y + 11.0f), avg, C_CYAN);
     text_right(fb, af, ax - 6, mid_base(af, (float)y + 11.5f), "AVG", C_MUTED);
 
-    /* Tiny key so the stacked usage/frequency charts are self-explanatory. */
-    const ts_font_t *lf = ui(13);
+    /* Threshold key for the single coloured usage bar: green <40, yellow
+     * <80, red >=80.  Laid out right-to-left immediately before AVG. */
+    const ts_font_t *kf = ui(13);
     int legend_r = ax - 14 - iround(text_width(af, "AVG")) - 7;
-    int fw = iround(text_width(lf, "FREQ"));
-    text_right(fb, lf, legend_r, mid_base(lf, (float)y + 11.5f), "FREQ", C_MUTED);
-    fill_rect(fb, legend_r - fw - 15, y + 10, 11, 3, C_FREQ);
-    int uw = iround(text_width(lf, "USE"));
-    int ur = legend_r - fw - 23;
-    text_right(fb, lf, ur, mid_base(lf, (float)y + 11.5f), "USE", C_MUTED);
-    fill_rect(fb, ur - uw - 15, y + 9, 11, 5, C_CYAN);
+    const char *keys[3] = { "<40", "<80", "80+" };
+    uint16_t kcol[3] = { C_GREEN, C_AMBER, C_RED };
+    int kx = legend_r;
+    for (int k = 2; k >= 0; k--) {
+        int kw = iround(text_width(kf, keys[k]));
+        text_right(fb, kf, kx, mid_base(kf, (float)y + 11.5f), keys[k], C_MUTED);
+        kx -= kw + 3;
+        fill_round_rect(fb, kx - 7, y + 8, 7, 8, 2, kcol[k]);
+        kx -= 7 + 8;
+    }
+    text_right(fb, kf, kx + 1, mid_base(kf, (float)y + 11.5f), "LOAD", C_MUTED);
+    kx -= iround(text_width(kf, "LOAD"));
 
     int top = y + CPU_HEAD_H;
-    int gap = 8;
-    int cellw = cols == 1 ? w - 20 : (w - 20 - gap) / 2;
-    double max_mhz = 0;
-    for (int i = 0; i < shown; i++)
-        if (s->cpu.freq_mhz[i] > max_mhz && s->cpu.freq_mhz[i] < 1e9)
-            max_mhz = s->cpu.freq_mhz[i];
-    for (int i = 0; i < window; i++) {
-        int col = i % cols, row = i / cols;
+    int gap = L.cols >= 8 ? 6 : (L.cols == 4 ? 8 : 8);
+    int cellw = (w - 20 - gap * (L.cols - 1)) / L.cols;
+    for (int i = 0; i < shown; i++) {
+        int col = i % L.cols, row = i / L.cols;
         int cx = x + 10 + col * (cellw + gap);
-        int cy = top + row * CPU_ROW_H;
-        draw_core_cell(fb, start + i, cx, cy, cellw, s->cpu.usage[start + i],
-                       s->cpu.freq_mhz[start + i], max_mhz);
+        int cy = top + row * L.row_h;
+        draw_core_cell(fb, i, cx, cy, cellw, L.row_h, L.style,
+                       s->cpu.usage[i], s->cpu.freq_mhz[i]);
     }
     if (shown == 0) {
         const ts_font_t *pf = ui(16);
@@ -545,7 +582,7 @@ static void draw_cpu_panel(uint16_t *fb, const ts_snapshot *s)
 }
 
 /* ------------------------------------------------------------------ */
-/* temperature ribbon: 1 large readout, or up to 4 simultaneous cells   */
+/* temperature ribbon: 1 hero readout, 2–4 cells, or auto 5–6 grid     */
 /* ------------------------------------------------------------------ */
 
 static uint16_t temp_accent(const ts_temp_metrics *t)
@@ -560,6 +597,27 @@ static uint16_t temp_value_color(const ts_temp_metrics *t)
     return t->temp_c >= 80.0 ? C_RED : t->temp_c >= 65.0 ? C_AMBER : C_TEXT;
 }
 
+static void draw_temp_grid_cell(uint16_t *fb, int tx, int ty, int tw, int rowh,
+                                 const ts_temp_metrics *t, const ts_font_t *lf, const ts_font_t *vf)
+{
+    int valid = t && t->valid;
+    char val[32];
+    if (valid) snprintf(val, sizeof(val), "%.0f\xC2\xB0" "C", t->temp_c);
+    else snprintf(val, sizeof(val), "--");
+    const char *lab = valid && t->short_label[0] ? t->short_label : "TEMP";
+    float cy = (float)ty + (float)rowh / 2.0f;
+    fill_round_rect(fb, tx + 8, iround(cy) - 7, 3, 14, 1, temp_accent(t));
+    float vw = text_width(vf, val);
+    int right = tx + tw - 8;
+    text_right(fb, vf, right, mid_base(vf, cy), val, temp_value_color(t));
+    text_fit_left(fb, lf, (float)tx + 15.0f, mid_base(lf, cy),
+                  (float)right - vw - 5.0f - ((float)tx + 15.0f), lab, valid ? C_TEXT : C_MUTED);
+}
+
+/* Automatic density by count. One source gets the hero layout; 2–4 use a
+ * single ribbon whose font steps down with count; 5–6 automatically switch
+ * to a compact two-row grid (3 columns; the 2 cells of a 5-source last row
+ * are centred). Every selected source stays visible in the same frame. */
 static void draw_temp_panel(uint16_t *fb, int x, int y, int w, int h, const ts_snapshot *s)
 {
     draw_panel(fb, x, y, w, h);
@@ -582,6 +640,48 @@ static void draw_temp_panel(uint16_t *fb, int x, int y, int w, int h, const ts_s
         text_right(fb, vf, x + w - 12, mid_base(vf, cy), val, temp_value_color(t));
         return;
     }
+
+    if (n >= 5) {
+        const int cols = 3;
+        const int colw = w / cols;
+        const int rowgap = 2;
+        const int rowh = (h - 4 - rowgap) / 2;
+        const ts_font_t *vf = mono(rowh >= 32 ? 30 : 28);
+        /* Pick the largest UI size where the longest short name still fits
+         * beside its own temperature. No labels are dropped at 5/6 sources. */
+        const int ui_choices[] = {16, 15, 14, 13, 12};
+        const ts_font_t *lf = ui(12);
+        for (size_t k = 0; k < sizeof(ui_choices) / sizeof(ui_choices[0]); k++) {
+            lf = ui(ui_choices[k]);
+            int all_fit = 1;
+            for (int i = 0; i < n; i++) {
+                const ts_temp_metrics *t = &s->temps[i];
+                int valid = t->valid;
+                char val[32];
+                if (valid) snprintf(val, sizeof(val), "%.0f\xC2\xB0" "C", t->temp_c);
+                else snprintf(val, sizeof(val), "--");
+                const char *lab = valid && t->short_label[0] ? t->short_label : "TEMP";
+                float available = (float)colw - 28.0f - text_width(vf, val);
+                if (text_width(lf, lab) > available) { all_fit = 0; break; }
+            }
+            if (all_fit) break;
+        }
+        for (int row = 0; row < 2; row++) {
+            int inrow = row == 0 ? cols : n - cols;
+            int startx = x;
+            if (row == 1 && inrow == 2) startx = x + colw / 2; /* centred final pair for 5 */
+            int ty = y + 2 + row * (rowh + rowgap);
+            if (row == 1) fill_rect(fb, x + 8, y + 2 + rowh, w - 16, 1, C_LINE);
+            for (int col = 0; col < inrow; col++) {
+                int tx = startx + col * colw;
+                int tw = col == cols - 1 && startx == x ? w - col * colw : colw;
+                if (col > 0) fill_rect(fb, tx, ty + 2, 1, rowh - 4, C_LINE);
+                draw_temp_grid_cell(fb, tx, ty, tw, rowh, &s->temps[row * cols + col], lf, vf);
+            }
+        }
+        return;
+    }
+
     int tw = w / n;
     int large = h >= 70;
     const ts_font_t *lf = ui(large ? 17 : 16);
@@ -773,7 +873,7 @@ void ts_render(uint16_t *fb, const ts_snapshot *s, const ts_config *cfg, long lo
     int net_h = LH;
     int stats_h = 0;
     if (stats_on) {
-        net_h = LH >= 125 ? 76 : 46;
+        net_h = LH >= 145 ? 76 : 46;
         stats_h = LH - net_h - gap;
         if (stats_h < 30) { stats_h = 0; stats_on = 0; net_h = LH; }
     }

@@ -274,7 +274,7 @@ return view.extend({
 						E('label', { 'class': 'ts-auto' }, [E('input', { id: 'ts-temp-auto', type: 'checkbox' }), E('span', {}, ['自动选择最优来源', E('br'), E('small', {}, autoTempText)])]),
 						E('div', { 'class': 'ts-sensors' }, sensors)
 					]),
-					E('p', { 'class': 'ts-temp-note' }, '可勾选 1–4 个来源并排显示；全部取消勾选则保存为 auto。屏幕按来源短名与实时温度展示。'),
+					E('p', { 'class': 'ts-temp-note' }, '可勾选 1–6 个来源；所选数量自动决定单行大字或两行紧凑排版，全部同时显示。全部取消勾选则保存为 auto。屏幕按来源短名与实时温度展示。'),
 					E('p', { 'class': 'ts-temp-note', id: 'ts-temp-warn', role: 'status' }, '')
 				])
 			]),
@@ -363,10 +363,10 @@ return view.extend({
 		function syncTemps(changed) {
 			var chosen = boxes.filter(function(b) { return b.checked; });
 			boxes.forEach(function(b) { b.parentNode.classList.toggle('is-selected', b.checked); });
-			if (chosen.length > 4) { changed.checked = false; q('ts-temp-warn').textContent = '最多同时选择 4 个温度来源。'; return; }
+			if (chosen.length > 6) { changed.checked = false; q('ts-temp-warn').textContent = '最多同时选择 6 个温度来源。'; return; }
 			if (chosen.length === 0) q('ts-temp-auto').checked = true;
 			else q('ts-temp-auto').checked = false;
-			q('ts-temp-warn').textContent = chosen.length ? ('已选 ' + chosen.length + ' / 4 个来源，将同时显示在屏幕上。') : '未单独勾选，按自动评分选择一个最优来源。';
+			q('ts-temp-warn').textContent = chosen.length ? ('已选 ' + chosen.length + ' / 6 个来源，将按数量自动排版并同时显示在屏幕上。') : '未单独勾选，按自动评分选择一个最优来源。'
 		}
 		q('ts-temp-auto').addEventListener('change', function() {
 			if (this.checked) boxes.forEach(function(b) { b.checked = false; });
@@ -479,7 +479,7 @@ return view.extend({
 			else if (Number(rf.measured) && Number(rf.avg_refresh_ms) > 0) lim = Math.ceil(Number(rf.avg_refresh_ms));
 			if (lim > 0 && interval * 1000 < lim) throw new Error('刷新间隔 ' + interval + ' s 低于当前实测下限 ' + (lim / 1000).toFixed(3) + ' s（' + (q('ts-delta').checked ? '增量' : '整屏') + '平均渲染+发送耗时）。请调高间隔，或先启用增量刷新并在新测量完成后重试。');
 			var temps = q('ts-temp-auto').checked ? [] : boxes.filter(function(b) { return b.checked; }).map(function(b) { return b.getAttribute('data-temp-id'); });
-			if (temps.length > 4) throw new Error('最多同时选择 4 个温度来源。');
+			if (temps.length > 6) throw new Error('最多同时选择 6 个温度来源。');
 			return {
 				enabled: q('ts-enabled').checked ? '1' : '0',
 				brightness: String(brightness),

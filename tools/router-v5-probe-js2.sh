@@ -1,1 +1,0 @@
-cat /www/luci-static/resources/uci.js; echo __SPLIT__; cat /www/luci-static/resources/poll.js

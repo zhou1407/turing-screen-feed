@@ -45,17 +45,17 @@ static void usage(void)
         "      --send              with --preview: send to the panel as well\n"
         "      --json              print the sampled metrics as JSON\n"
         "      --iface NAME        override iface (auto or a listed name)\n"
-        "      --temp-source IDS   override temp_source: auto or up to 4 comma-separated ids\n"
+        "      --temp-source IDS   override temp_source: auto or up to 6 comma-separated ids\n"
         "      --disk MOUNT        filesystem to show: auto or a mount from --list-disks\n"
         "      --brightness N      backlight 0..100 percent (override)\n"
         "      --interval SEC      refresh and sampling period in seconds (> 0, no upper cap)\n"
         "      --show-memory 0|1   toggle the memory usage card\n"
         "      --show-disk 0|1     toggle the disk usage card\n"
-        "      --cpu-first N       zero-based first CPU to draw (default 0; daemon pages 4)\n"
         "      --invert 0|1        invert panel scans (fixes upside-down output)\n"
         "      --mirror 0|1        mirror panel horizontally\n"
         "      --delta 0|1         send only changed rectangles after first frame (default 1)\n"
         "      --stats-file FILE   measured refresh statistics JSON (default /tmp/turing-screen-refresh.json)\n"
+        "      All detected CPU cores are drawn using density-specific layouts; no CPU paging.\n"
         "  -h, --help              show this help\n"
         "  -V, --version           show version\n"
         "\n"
@@ -108,7 +108,7 @@ static void print_json(const ts_snapshot *s)
            s->uptime_sec, s->cpu.ncpu, s->cpu.shown, s->cpu.avg_usage);
     for (int i = 0; i < s->cpu.shown; i++)
         printf("%s{\"usage\":%.2f,\"freq_mhz\":%.1f}", i ? "," : "", s->cpu.usage[i], s->cpu.freq_mhz[i]);
-    printf("],\"page_first\":%d},\"net\":{\"iface\":", s->cpu.first);
+    printf("]},\"net\":{\"iface\":");
     json_str(s->net.iface);
     printf(",\"present\":%d,\"rx_bps\":%.1f,\"tx_bps\":%.1f,\"link_mbps\":%d,\"up\":%d},\"temp\":{\"valid\":%d,\"id\":",
            s->net.present, s->net.rx_bps, s->net.tx_bps, s->net.link_mbps, s->net.up, s->temp.valid);
@@ -289,7 +289,6 @@ static void sampler_run(sampler_ctx *ctx)
         double started = ts_now();
         ts_snapshot local;
         ts_monitor_sample(ctx->mon, &local);
-        local.cpu.first = 0;
         SNAP_LOCK();
         g_shared = local;
         g_shared_ready = 1;
@@ -332,7 +331,6 @@ int main(int argc, char **argv)
     int config_explicit = 0, once = 0, json = 0, send = 0;
     int list_ifaces = 0, list_temps = 0, list_disks = 0, find_panel = 0;
     int wait_panel_ms = -1;
-    int core_first = 0;
 
     setvbuf(stdout, NULL, _IOLBF, 0);
 
@@ -431,11 +429,6 @@ int main(int argc, char **argv)
         } else if (!strcmp(name, "--delta")) {
             if (parse_int_arg(name, v, &n) != 0) return 2;
             cfg.delta = n ? 1 : 0;
-        } else if (!strcmp(name, "--cpu-first")) {
-            if (parse_int_arg(name, v, &n) != 0) return 2;
-            if (n < 0) n = 0;
-            if (n >= TS_MAX_CORES) n = TS_MAX_CORES - 1;
-            core_first = n;
         } else if (!strcmp(name, "--wait-panel")) {
             if (parse_int_arg(name, v, &wait_panel_ms) != 0 || wait_panel_ms < 0) return 2;
         } else {
@@ -505,7 +498,6 @@ int main(int argc, char **argv)
         ts_monitor_sample(mon, &snap);
         sleep_interruptible(settle);
         ts_monitor_sample(mon, &snap);
-        snap.cpu.first = core_first;
         ts_render(fb, &snap, &cfg, (long long)time(NULL));
         if (json) print_json(&snap);
         if (preview_path) {
@@ -548,7 +540,6 @@ int main(int argc, char **argv)
     double next = g_origin + cfg.interval;
     ts_screen *scr = NULL;
     double retry_at = 0;
-    unsigned long cpu_page = 0;
     uint16_t *prev = NULL;
     int have_prev = 0;
     if (cfg.delta) prev = malloc((size_t)TS_SCREEN_W * TS_SCREEN_H * sizeof(uint16_t));
@@ -576,10 +567,6 @@ int main(int argc, char **argv)
         SNAP_LOCK();
         shown_snap = g_shared_ready ? g_shared : snap;
         SNAP_UNLOCK();
-        if (shown_snap.cpu.shown > TS_MAX_CORES_PER_PAGE) {
-            unsigned long pages = (unsigned long)((shown_snap.cpu.shown + TS_MAX_CORES_PER_PAGE - 1) / TS_MAX_CORES_PER_PAGE);
-            shown_snap.cpu.first = (int)((cpu_page++ % pages) * (unsigned long)TS_MAX_CORES_PER_PAGE);
-        }
         if (!scr && ts_now() >= retry_at) {
             if (strcmp(cfg.port, "auto") == 0) {
                 char dev[160];

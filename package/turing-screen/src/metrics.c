@@ -462,6 +462,11 @@ static temp_entry_t *scan_temps(const char *root, int *out_n)
                 snprintf(e->rel, sizeof(e->rel), "%s", rel);
                 snprintf(e->label, sizeof(e->label), "%s", type);
                 make_short_label(e->short_label, sizeof(e->short_label), type, "", e->id);
+                /* thermal_zoneN often mirrors a hwmon sensor (cpu-thermal vs
+                 * cpu_thermal). Suffix the short display name so selecting both
+                 * remains unambiguous; the stable id in JSON stays thermal_zoneN. */
+                if (strlen(e->short_label) + 3 < sizeof(e->short_label))
+                    strcat(e->short_label, " TZ");
                 e->c = (double)val / 1000.0;
                 e->score = thermal_score(type);
                 n++;
@@ -596,7 +601,6 @@ static void sample_cpu(ts_monitor *m, ts_snapshot *out)
     m->cpu_known = 1;
     out->cpu.ncpu = count;
     out->cpu.shown = count;
-    out->cpu.first = 0;
     out->cpu.avg_usage = count ? sum / count : 0;
     if (count == 0)
         return;

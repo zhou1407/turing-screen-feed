@@ -4,22 +4,21 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define TS_VERSION "2.0.0"
+#define TS_VERSION "3.0.0"
 #define TS_SCREEN_W 480
 #define TS_SCREEN_H 320
 #define TS_MAX_CORES 64
 #define TS_MAX_TEMPS 192
-#define TS_MAX_SELECTED_TEMPS 4
-#define TS_MAX_CORES_PER_PAGE 4
+#define TS_MAX_SELECTED_TEMPS 6
 #define TS_MAX_DISKS 64
 
 typedef struct {
     char port[128];        /* "auto" or /dev/ttyACM0 */
     char iface[32];        /* "auto" or network interface name */
-    char temp_source[512]; /* "auto" or one/comma-separated ids from --list-temps (max 4) */
+    char temp_source[512]; /* "auto" or one/comma-separated ids from --list-temps (max 6) */
     char disk[128];        /* "auto" or a mount point from --list-disks */
     int brightness;        /* 0..100 percent */
-    double interval;       /* seconds between screen refreshes and between samples */
+    double interval;       /* target screen refresh period; sampling runs at a half-period offset */
     int show_memory;
     int show_disk;
     int invert;            /* 1 = orientation arg 3 (flipped), 0 = normal landscape arg 2 */
@@ -30,7 +29,6 @@ typedef struct {
 typedef struct {
     int ncpu;
     int shown;
-    int first;                      /* renderer page start; draws up to 4 CPUs from here */
     double usage[TS_MAX_CORES];
     double freq_mhz[TS_MAX_CORES];  /* <= 0 when unknown */
     double avg_usage;

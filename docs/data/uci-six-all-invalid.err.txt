@@ -1,0 +1,5 @@
+turing-screen: loaded config C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v3-preview\uci-six-all-invalid.config
+turing-screen: temperature source 'no-such-a' not found, skipped
+turing-screen: temperature source 'no-such-b' not found, skipped
+turing-screen: no valid temperature source, falling back to auto
+turing-screen: preview written to C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v3-final\uci-six-all-invalid.png

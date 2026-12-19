@@ -1,0 +1,6 @@
+x86_64-linux-musl: magic=7f454c46 class=ELF64 endian=LE e_type=2 machine=62 phnum=7 PT_INTERP/PT_DYNAMIC=none static=true size=2914264 sha256=f290b83445039b2139012193aadc1838c6caac4974a8ca25b9d75e6eda94c14b
+aarch64-linux-musl: magic=7f454c46 class=ELF64 endian=LE e_type=2 machine=183 phnum=9 PT_INTERP/PT_DYNAMIC=none static=true size=3004376 sha256=c79a0bfa3d613d748a052cc6db209eaf46656535d026e6a300c9492250218309
+arm-linux-musleabihf: magic=7f454c46 class=ELF32 endian=LE e_type=2 machine=40 phnum=7 PT_INTERP/PT_DYNAMIC=none static=true size=2640688 sha256=60b1718ec79964dcee5837af6006f7db554f4e4a1edd516fce6897b9eabb4a7d
+mipsel-linux-musleabi: magic=7f454c46 class=ELF32 endian=LE e_type=2 machine=8 phnum=9 PT_INTERP/PT_DYNAMIC=none static=true size=2586076 sha256=481fdcd90bdc0fbf93f290657d2f12da7d30abf03064ed8154338aca9e15e94b
+mips-linux-musleabi: magic=7f454c46 class=ELF32 endian=BE e_type=2 machine=8 phnum=9 PT_INTERP/PT_DYNAMIC=none static=true size=2593964 sha256=033f67b577cc117e1d7e5d42b9e42ba7caec5586076b9e2a15743eaee1c50a3a
+Windows PE: MZ valid size=1085440 sha256=90da56738d13eea94beeb166a489de628d7c6fc8d87dcf807d26a580b498c301

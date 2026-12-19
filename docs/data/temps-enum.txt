@@ -1,0 +1,9 @@
+Temperature sources (copy ids to temp_source list, up to 6):
+* hwmon0/temp1_input          45.2 C  CPU PKG          coretemp: Package id 0
+  hwmon0/temp2_input          43.2 C  CPU Core 0       coretemp: Core 0
+  hwmon1/temp1_input          51.7 C  CPU              cpu_thermal: temp1
+  hwmon2/temp1_input          38.5 C  tmp102           tmp102: board
+  hwmon5/temp1_input          36.0 C  mock extra       mock_extra: aux sensor
+  thermal_zone0               52.2 C  CPU TZ           cpu-thermal
+  thermal_zone1               41.2 C  WiFi TZ          wifi-thermal
+auto -> hwmon0/temp1_input (coretemp: Package id 0)

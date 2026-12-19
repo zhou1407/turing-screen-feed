@@ -1,0 +1,24 @@
+turing-screen 3.0.0-preview
+--- live temp enumeration ---
+Temperature sources (copy ids to temp_source list, up to 6):
+* hwmon0/temp1_input          43.8 C  CPU              cpu_thermal: temp1
+  hwmon1/temp1_input          41.9 C  GPU              gpu_thermal: temp1
+  hwmon3/temp1_input          44.0 C  WiFi 0           mt7915_phy0: temp1
+  hwmon4/temp1_input          44.0 C  WiFi 1           mt7915_phy1: temp1
+  thermal_zone0               43.8 C  CPU TZ           cpu-thermal
+  thermal_zone1               41.9 C  GPU TZ           gpu-thermal
+auto -> hwmon0/temp1_input (cpu_thermal: temp1)
+--- dry-run six live sources (no --send, no tty opened) ---
+preview_rc=0
+     1275 /tmp/ts-v3-stage/preview6.json
+   461223 /tmp/ts-v3-stage/preview6.png
+      119 /tmp/ts-v3-stage/preview6.err
+   462617 total
+{"hostname":"H69K","uptime_sec":66471,"cpu":{"ncpu":4,"shown":4,"avg_usage":5.52,"cores":[{"usage":10.00,"freq_mhz":816.0},{"usage":8.00,"freq_mhz":816.0},{"usage":2.04,"freq_mhz":816.0},{"usage":2.04,"freq_mhz":816.0}]},"net":{"iface":"br-lan","present":1,"rx_bps":11748.8,"tx_bps":1659.3,"link_mbps":1000,"up":1},"temp":{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":43.750},"temps":[{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":43.750},{"valid":1,"id":"hwmon1/temp1_input","short_label":"GPU","label":"gpu_thermal: temp1","temp_c":41.875},{"valid":1,"id":"hwmon3/temp1_input","short_label":"WiFi 0","label":"mt7915_phy0: temp1","temp_c":44.000},{"valid":1,"id":"hwmon4/temp1_input","short_label":"WiFi 1","label":"mt7915_phy1: temp1","temp_c":44.000},{"valid":1,"id":"thermal_zone0","short_label":"CPU TZ","label":"cpu-thermal","temp_c":43.750},{"valid":1,"id":"thermal_zone1","short_label":"GPU TZ","label":"gpu-thermal","temp_c":41.875}],"mem":{"total_kb":4026932,"available_kb":3733044,"used_kb":293888,"used_pct":7.30},"disk":{"valid":1,"mount":"/overlay","source":"/dev/loop0","fstype":"f2fs","total_kb":734016,"available_kb":632188,"used_kb":101828,"used_pct":13.87}}
+
+--- stderr ---
+turing-screen: loaded config /etc/config/turing-screen
+turing-screen: preview written to /tmp/ts-v3-stage/preview6.png
+--- production binary and service untouched ---
+b64cd7c8881b3ccff4e5d519
+5138

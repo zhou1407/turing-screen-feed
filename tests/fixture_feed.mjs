@@ -11,7 +11,10 @@ if (process.env.FIXTURE_DEBUG) console.error('argv=' + JSON.stringify(process.ar
 const put = (rel, data) => {
   const p = path.join(root, rel);
   fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, data);
+  // Preview copy writes atomically so a reader never observes a half-written proc file.
+  const tmp = p + '.tmp-' + process.pid;
+  fs.writeFileSync(tmp, data);
+  fs.renameSync(tmp, p);
 };
 const baseCores = [
   { u: 62, f: 1800000 },
@@ -28,6 +31,9 @@ for (let i = 0; i < coreCount; i++) {
   if (i < baseCores.length) cores.push(baseCores[i]);
   else cores.push({ u: extraUsage[(i - 4) % extraUsage.length], f: extraFreq[(i - 4) % extraFreq.length] * 1000 });
 }
+// Preview-only workload override: FIXTURE_USAGE="18,92" (one value per core).
+const previewUsage = (process.env.FIXTURE_USAGE || '').split(',').filter(s => s.trim() !== '').map(Number).filter(Number.isFinite);
+for (let i = 0; i < previewUsage.length && i < cores.length; i++) cores[i].u = Math.max(0, Math.min(100, previewUsage[i]));
 
 // Jiffy accumulators are floating point; only the printed values are floored.
 // One wall second adds HZ=100 jiffies, independent of the fixture tick length.

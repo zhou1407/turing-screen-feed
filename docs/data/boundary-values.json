@@ -1,0 +1,45 @@
+{
+  "note": "Synthetic snapshot rendered directly by production v3.0.0 renderer (not fixture measurement).",
+  "cpu_count": 8,
+  "layout": "4x2 cells, 106px wide",
+  "values": [
+    0,
+    39,
+    40,
+    79,
+    80,
+    99,
+    100,
+    50
+  ],
+  "freq_mhz": [
+    1800,
+    1500,
+    2000,
+    1200,
+    1600,
+    1400,
+    2100,
+    1100
+  ],
+  "filling_px": [
+    0,
+    41,
+    42,
+    84,
+    85,
+    105,
+    106,
+    53
+  ],
+  "routes": [
+    "green",
+    "green",
+    "amber",
+    "amber",
+    "red",
+    "red",
+    "red",
+    "amber"
+  ]
+}

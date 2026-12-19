@@ -1,0 +1,3 @@
+turing-screen: loaded config C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v3-preview\uci-six-one-invalid.config
+turing-screen: temperature source 'not-a-sensor' not found, skipped
+turing-screen: preview written to C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v3-final\uci-six-one-invalid.png

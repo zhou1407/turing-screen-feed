@@ -1,0 +1,5 @@
+x86_64-linux-musl size=2914264 sha256=f290b83445039b2139012193aadc1838c6caac4974a8ca25b9d75e6eda94c14b seconds=2.3 warnings_bytes=0
+aarch64-linux-musl size=3004376 sha256=c79a0bfa3d613d748a052cc6db209eaf46656535d026e6a300c9492250218309 seconds=2.6 warnings_bytes=0
+arm-linux-musleabihf size=2640688 sha256=60b1718ec79964dcee5837af6006f7db554f4e4a1edd516fce6897b9eabb4a7d seconds=2.2 warnings_bytes=0
+mipsel-linux-musleabi size=2586076 sha256=481fdcd90bdc0fbf93f290657d2f12da7d30abf03064ed8154338aca9e15e94b seconds=1.9 warnings_bytes=0
+mips-linux-musleabi size=2593964 sha256=033f67b577cc117e1d7e5d42b9e42ba7caec5586076b9e2a15743eaee1c50a3a seconds=1.8 warnings_bytes=0

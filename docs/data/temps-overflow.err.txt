@@ -1,0 +1,2 @@
+turing-screen: more than 6 temperature sources; 'hwmon5/temp1_input' ignored
+turing-screen: preview written to C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v3-final\temps-overflow.png

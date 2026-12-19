@@ -1,0 +1,8 @@
+STATE 屏幕服务运行中 | PID 5690 · /dev/ttyACM0 | pid shown in meta v3.0.0
+VALUES {'#ts-iface': 'br-lan', '#ts-interval': '0.5', '#ts-brightness': '80', '#ts-disk': 'auto'} diskCheck True memCheck True threadControls 0
+DISK_OPTIONS ['自动选择（当前 → /overlay）', '/overlay  ·  f2fs  ·  14.3% 已用  ·  102 MiB / 717 MiB', '/  ·  overlay  ·  14.3% 已用  ·  102 MiB / 717 MiB']
+REFRESH_NOTE 当前实测下限 0.123 s · 最近 23 个稳态样本，平均渲染+发送 122.3 ms，向上取整到毫秒。低于它的间隔会被拒绝。 min 0.123 presetsDisabled [['0.5', False], ['1', False], ['2', False], ['5', False]]
+METRICS_META 实际采样 4 核 · br-lan · /overlay · 12:27:24 | disk /overlay · 14.3% · 102 MiB / 717 MiB | cpu 11.8% | mem 7.4%
+HERO_TITLE_COLOR rgb(242, 251, 255) tempCards 6 footerDisplay ['none']
+CHECKED_IDS ['hwmon0/temp1_input', 'hwmon1/temp1_input', 'hwmon3/temp1_input', 'hwmon4/temp1_input', 'thermal_zone0', 'thermal_zone1']
+PAGE_ERRORS []

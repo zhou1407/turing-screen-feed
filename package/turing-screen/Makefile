@@ -5,7 +5,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=turing-screen
-PKG_VERSION:=2.0.0
+PKG_VERSION:=3.0.0
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT AND OFL-1.1
 PKG_MAINTAINER:=turing-screen contributors
@@ -22,9 +22,10 @@ endef
 define Package/turing-screen/description
   Userspace driver and system monitor for the Turing Smart Screen 3.5"
   (USB CDC-ACM 1a86:5722, 480x320 RGB565): large-type dashboard with
-  per-core CPU load and frequency bars, selectable network interface, up to
-  four simultaneous temperature sources, memory and read-write filesystem
-  usage bars. Includes demand-driven USB hotplug, measured refresh pacing,
+  density-matched CPU templates for 2/4/6/8 cores with one exact-threshold
+  load-colored bar per core, selectable network interface, up to six
+  simultaneous temperature sources in an adaptive layout, memory and read-write
+  filesystem usage bars. Includes demand-driven USB hotplug, measured refresh pacing,
   incremental packed-rectangle refresh and a LuCI control page.
 endef
 
