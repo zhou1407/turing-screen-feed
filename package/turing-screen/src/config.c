@@ -11,12 +11,14 @@ void ts_config_defaults(ts_config *c)
     memset(c, 0, sizeof(*c));
     strcpy(c->port, "auto");
     strcpy(c->iface, "auto");
+    strcpy(c->wan_iface, "auto");
     strcpy(c->temp_source, "auto");
     strcpy(c->disk, "auto");
     c->brightness = 80;
     c->interval = 2.0;
     c->show_memory = 1;
     c->show_disk = 1;
+    c->show_wan = 1;
     c->invert = 0;
     c->mirror = 0;
     c->delta = 1;
@@ -120,6 +122,8 @@ int ts_config_load(ts_config *c, const char *path)
             set_str(c->port, sizeof(c->port), v);
         } else if (!strcmp(val, "iface")) {
             set_str(c->iface, sizeof(c->iface), v);
+        } else if (!strcmp(val, "wan_iface")) {
+            set_str(c->wan_iface, sizeof(c->wan_iface), v);
         } else if (!strcmp(val, "temp_source")) {
             if (is_list)
                 add_temp_source(c, v);
@@ -157,6 +161,9 @@ int ts_config_load(ts_config *c, const char *path)
         } else if (!strcmp(val, "show_disk")) {
             if (parse_bool(v, &c->show_disk) != 0)
                 fprintf(stderr, "turing-screen: invalid show_disk value '%s' ignored\n", v);
+        } else if (!strcmp(val, "show_wan")) {
+            if (parse_bool(v, &c->show_wan) != 0)
+                fprintf(stderr, "turing-screen: invalid show_wan value '%s' ignored\n", v);
         } else if (!strcmp(val, "show_threads") || !strcmp(val, "top_n")) {
             /* v1.x migration: thread display was replaced by disk usage. */
             fprintf(stderr, "turing-screen: option '%s' is obsolete; ignored (thread display removed)\n", val);

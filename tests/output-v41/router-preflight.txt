@@ -1,0 +1,41 @@
+====HOST====
+Linux H69K 6.18.66 #0 SMP Fri Dec 11 07:57:10 2026 aarch64 GNU/Linux
+Tue Dec 22 18:51:30 CST 2026
+====BACKUP====
+-rw-r--r--    1 root     root            24 Dec 22 18:35 backup-time.txt
+-rw-r--r--    1 root     root         44148 Dec 19 14:25 control.js
+-rwxr-xr-x    1 root     root          1477 Dec 19 04:24 tty-20-turing-screen
+-rwxr-xr-x    1 root     root       3054936 Dec 19 14:25 turing-screen
+-rwxr-xr-x    1 root     root          4165 Dec 19 04:24 turing-screen-ctl
+-rw-r--r--    1 root     root           408 Dec 19 15:03 turing-screen.config
+-rwxr-xr-x    1 root     root          1195 Dec 19 04:24 turing-screen.init
+-rwxr-xr-x    1 root     root          1477 Dec 19 04:24 usb-20-turing-screen
+====STATUS====
+{"running":1,"enabled":1,"pid":7155,"device":"ttyACM0","version":"turing-screen 4.0.0","usb":["ttyACM0"],"refresh":{"pid":7155,"interval_ms":1000.000,"offset_ms":500.000,"frames":1740,"steady_samples":32,"avg_refresh_ms":182.411,"min_refresh_ms":107.309,"max_refresh_ms":269.801,"last_refresh_ms":188.452,"full_frames":1,"avg_full_refresh_ms":1772.635,"measured":1}}
+
+====UCI====
+turing-screen.main=turing-screen
+turing-screen.main.enabled='1'
+turing-screen.main.port='auto'
+turing-screen.main.iface='br-lan'
+turing-screen.main.temp_source='hwmon0/temp1_input,hwmon1/temp1_input,hwmon3/temp1_input,hwmon4/temp1_input,thermal_zone0,thermal_zone1'
+turing-screen.main.brightness='80'
+turing-screen.main.interval='1'
+turing-screen.main.show_memory='1'
+turing-screen.main.invert='0'
+turing-screen.main.mirror='0'
+turing-screen.main.delta='1'
+turing-screen.main.show_disk='1'
+turing-screen.main.disk='auto'
+turing-screen.main.rotation='90'
+====HASHES====
+a6cd97203d595c7bfd4b8214a10faaba58cb41806325d570c670cf48951ffe7b  /usr/bin/turing-screen
+980864b80797773c35e7847b455275538c5669fc1fc947b9d9e7655dd7044387  /etc/config/turing-screen
+33173cae5f7f5f4ede87aaaf21fc943bcb822e86c1f0e1ec380266db409697d5  /www/luci-static/resources/view/turing-screen/control.js
+====LEGACY_CHECK====
+VmRSS:	    6868 kB
+Threads:	2
+====TMP====
+====BRIF====
+WLAN-2.4G WLAN-5G eth0 eth1 eth2 
+

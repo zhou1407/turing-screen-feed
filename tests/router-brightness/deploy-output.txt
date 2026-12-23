@@ -1,0 +1,31 @@
+backup=6c5e15c718006b1397b81ad125f96791b3193fec93f5919a73ba5ddcc8637c55 config=7fd4dc20e5458f91edf0644fa803284782540e6d09363db0aaad0f3a7438855b
+/tmp/ts-v411-stage/turing-screen: OK
+/tmp/ts-v411-stage/turing-screen-control.js: OK
+turing-screen 4.1.1
+staged_dryrun_rc=0
+turing-screen: WAN counter source eth3
+turing-screen: preview written to /tmp/ts-v411-preinstall-preview.png (480x320 logical, rotation=0 deg)
+installed_hashes:
+b57ae53353f3dee06947852c3c85922bf9ebe230240f32317f7610b80cba1fda  /usr/bin/turing-screen
+6a809c9e3126ffe189257344a24ff24424ab99de5b233b5524df83cefa5912c7  /www/luci-static/resources/view/turing-screen/control.js
+{"running":1,"enabled":1,"pid":22505,"device":"ttyACM0","version":"turing-screen 4.1.1","usb":["ttyACM0"],"refresh":{"pid":22505,"interval_ms":1000.000,"offset_ms":500.000,"frames":0,"steady_samples":0,"avg_refresh_ms":0.000,"min_refresh_ms":0.000,"max_refresh_ms":0.000,"last_refresh_ms":0.000,"full_frames":0,"avg_full_refresh_ms":0.000,"measured":0}}
+
+turing-screen.main=turing-screen
+turing-screen.main.enabled='1'
+turing-screen.main.port='auto'
+turing-screen.main.iface='br-lan'
+turing-screen.main.temp_source='hwmon0/temp1_input,hwmon1/temp1_input,hwmon3/temp1_input,hwmon4/temp1_input,thermal_zone0,thermal_zone1'
+turing-screen.main.brightness='0'
+turing-screen.main.interval='1'
+turing-screen.main.show_memory='1'
+turing-screen.main.invert='0'
+turing-screen.main.mirror='0'
+turing-screen.main.delta='1'
+turing-screen.main.show_disk='1'
+turing-screen.main.disk='auto'
+turing-screen.main.rotation='0'
+turing-screen.main.wan_iface='auto'
+turing-screen.main.show_wan='1'
+installed_running=1
+[ssh] connected to 192.168.2.1 as root; host-key md5 cbf793fd9220a8a6a00049573f1556ac
+turing-screen: loaded config /etc/config/turing-screen

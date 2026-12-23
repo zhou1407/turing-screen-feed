@@ -48,6 +48,24 @@ const nets = {
   wan: { rx: 50000000, tx: 5000000, speed: 100, oper: 'up', rxInc: 125000, txInc: 25000 },
   wlan0: { rx: 100, tx: 200, speed: null, oper: 'down', rxInc: 0, txInc: 0 },
 };
+// Opt-in synthetic Linux bridge and IPv4 route table. The bridge master's own
+// counters remain intentionally tiny: accelerated WiFi/member traffic only
+// appears in the member counters. Expected totals per 100 ms while stable:
+// br-lan members: eth0 (625000,312500) + eth1 (80000,40000) + eth2 (10000,5000)
+//   + wlan0 (120000,45000) + wlan1 (390000,95000) => rx 1225000, tx 497500.
+// Separately, wan is 125000/25000 and is the lowest-metric default route.
+// Therefore expected aggregated rates are rx 12.25 MB/s, tx 4.975 MB/s;
+// WiFi members alone contribute 5.1 MB/s rx and 1.4 MB/s tx (41.63% / 28.14%).
+// br-lan master alone would falsely report only 10 kB/s rx and 5 kB/s tx.
+if (process.env.FIXTURE_NET_BRIDGE === '1') {
+  nets.eth0 = { rx: 100000000, tx: 30000000, speed: 1000, oper: 'up', rxInc: 625000, txInc: 312500 };
+  nets['br-lan'] = { rx: 300000, tx: 80000, speed: 1000, oper: 'up', rxInc: 1000, txInc: 500 };
+  nets.eth1 = { rx: 50000000, tx: 10000000, speed: 1000, oper: 'up', rxInc: 80000, txInc: 40000 };
+  nets.eth2 = { rx: 20000000, tx: 5000000, speed: 1000, oper: 'up', rxInc: 10000, txInc: 5000 };
+  nets.wlan0 = { rx: 1100000, tx: 600000, speed: null, oper: 'up', rxInc: 120000, txInc: 45000 };
+  nets.wlan1 = { rx: 9000000, tx: 2000000, speed: null, oper: 'up', rxInc: 390000, txInc: 95000 };
+  nets.wan = { rx: 12000000, tx: 2400000, speed: 1000, oper: 'up', rxInc: 125000, txInc: 25000 };
+}
 const threads = [
   { pid: 100, tid: 101, comm: 'netifd', per: 0.6 },
   { pid: 100, tid: 102, comm: 'kworker/u8:2', per: 0.1 },
@@ -79,6 +97,12 @@ function writeAll() {
     put(`sys/class/net/${name}/statistics/tx_bytes`, String(n.tx) + '\n');
     put(`sys/class/net/${name}/operstate`, n.oper + '\n');
     if (n.speed !== null) put(`sys/class/net/${name}/speed`, String(n.speed) + '\n');
+  }
+  if (process.env.FIXTURE_NET_BRIDGE === '1') {
+    put('proc/net/route', 'Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\tMTU\tWindow\tIRTT\n' +
+      'eth0\t00000000\t0101A8CD\t0003\t0\t0\t20\t00000000\t0\t0\t0\n' +
+      'wan\t00000000\t0101A8CD\t0003\t0\t0\t10\t00000000\t0\t0\t0\n' +
+      'wan\t0001A8CD\t00000000\t0001\t0\t0\t0\t00FFFFFF\t0\t0\t0\n');
   }
   // ---- temperatures (slow sine drift around a fixed base) ----
   const drift = Math.round(250 * Math.sin(simMs / 2000));
@@ -120,6 +144,12 @@ function writeAll() {
     shownNow.get(t.pid).push(t.tid);
     put(`proc/${t.pid}/task/${t.tid}/stat`, `${t.tid} (${t.comm}) ${toks.join(' ')}\n`);
   }
+}
+// Membership is written once, never atomically rewritten inside brif/: a live
+// reader scans that directory and must not see temporary member files.
+if (process.env.FIXTURE_NET_BRIDGE === '1') {
+  for (const member of ['eth0', 'eth1', 'eth2', 'wlan0', 'wlan1'])
+    put('sys/class/net/br-lan/brif/' + member, '1\n');
 }
 writeAll();
 // Fixed-rate synchronous stepping. This avoids setInterval coalescing / timer

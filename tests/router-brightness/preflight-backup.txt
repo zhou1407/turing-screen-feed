@@ -1,0 +1,15 @@
+====BACKUP====
+6c5e15c718006b1397b81ad125f96791b3193fec93f5919a73ba5ddcc8637c55  /root/ts-brightness-v4.1.1-backup/turing-screen
+7fd4dc20e5458f91edf0644fa803284782540e6d09363db0aaad0f3a7438855b  /root/ts-brightness-v4.1.1-backup/turing-screen.config
+bdc3a383710727d5d99b944c55f7ed4a302cd1e308ae1bc3bcf172bb9de35318  /root/ts-brightness-v4.1.1-backup/turing-screen-control.js
+454dc90253b208932bf65287bac8c07aed015ab1bb78e18c90b2bf4f0427887b  /root/ts-brightness-v4.1.1-backup/turing-screen-ctl
+====LIVE====
+6c5e15c718006b1397b81ad125f96791b3193fec93f5919a73ba5ddcc8637c55  /usr/bin/turing-screen
+7fd4dc20e5458f91edf0644fa803284782540e6d09363db0aaad0f3a7438855b  /etc/config/turing-screen
+bdc3a383710727d5d99b944c55f7ed4a302cd1e308ae1bc3bcf172bb9de35318  /www/luci-static/resources/view/turing-screen/control.js
+454dc90253b208932bf65287bac8c07aed015ab1bb78e18c90b2bf4f0427887b  /usr/libexec/turing-screen-ctl
+====STATE====
+{"running":1,"enabled":1,"pid":17521,"device":"ttyACM0","version":"turing-screen 4.1.0","usb":["ttyACM0"],"refresh":{"pid":17521,"interval_ms":1000.000,"offset_ms":500.000,"frames":185,"steady_samples":32,"avg_refresh_ms":172.290,"min_refresh_ms":98.576,"max_refresh_ms":230.928,"last_refresh_ms":194.852,"full_frames":1,"avg_full_refresh_ms":1770.550,"measured":1}}
+
+2026-12-23 11:54:14 +0800
+Linux H69K 6.18.66 #0 SMP Fri Dec 11 07:57:10 2026 aarch64 GNU/Linux

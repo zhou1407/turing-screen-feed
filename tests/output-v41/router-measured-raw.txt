@@ -1,0 +1,55 @@
+SNAP before1 4522.66
+NET before1 br-lan 15970074 37149604
+NET before1 WLAN-5G 1789407429 16677409759
+NET before1 WLAN-2.4G 1174810 5741613
+NET before1 eth0 783879208 25053784
+NET before1 eth1 0 0
+NET before1 eth2 0 0
+NET before1 eth3 15767686157 1897352910
+SNAP after1 4523.80
+NET after1 br-lan 15972268 37151273
+NET after1 WLAN-5G 1790946469 16678291351
+NET after1 WLAN-2.4G 1174810 5741613
+NET after1 eth0 784741055 25060242
+NET after1 eth1 0 0
+NET after1 eth2 0 0
+NET after1 eth3 15767704372 1898979014
+{"hostname":"H69K","uptime_sec":4523,"rotation":90,"view_width":320,"view_height":480,"cpu":{"ncpu":4,"shown":4,"avg_usage":6.96,"cores":[{"usage":10.89,"freq_mhz":816.0},{"usage":6.00,"freq_mhz":816.0},{"usage":6.93,"freq_mhz":816.0},{"usage":4.00,"freq_mhz":816.0}]},"net":{"iface":"br-lan","present":1,"rx_bps":2154419.9,"tx_bps":781582.7,"link_mbps":1000,"up":1,"aggregated":1,"member_count":5,"members":"WLAN-2.4G,WLAN-5G,eth0,eth1,eth2"},"wan":{"iface":"eth3","present":1,"rx_bps":15005.9,"tx_bps":1434849.1,"link_mbps":-1,"up":1,"aggregated":0,"member_count":1,"members":"eth3"},"temp":{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":40.625},"temps":[{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":40.625},{"valid":1,"id":"hwmon1/temp1_input","short_label":"GPU","label":"gpu_thermal: temp1","temp_c":38.888},{"valid":1,"id":"hwmon3/temp1_input","short_label":"WiFi 0","label":"mt7915_phy0: temp1","temp_c":43.000},{"valid":1,"id":"hwmon4/temp1_input","short_label":"WiFi 1","label":"mt7915_phy1: temp1","temp_c":43.000},{"valid":1,"id":"thermal_zone0","short_label":"CPU TZ","label":"cpu-thermal","temp_c":40.625},{"valid":1,"id":"thermal_zone1","short_label":"GPU TZ","label":"gpu-thermal","temp_c":38.888}],"mem":{"total_kb":4026932,"available_kb":3760332,"used_kb":266600,"used_pct":6.62},"disk":{"valid":1,"mount":"/overlay","source":"/dev/loop0","fstype":"f2fs","total_kb":734016,"available_kb":622344,"used_kb":111672,"used_pct":15.21}}
+
+SNAP before2 4523.84
+NET before2 br-lan 15972544 37154197
+NET before2 WLAN-5G 1791013385 16678311983
+NET before2 WLAN-2.4G 1174810 5741613
+NET before2 eth0 784779574 25063285
+NET before2 eth1 0 0
+NET before2 eth2 0 0
+NET before2 eth3 15767704912 1899012746
+SNAP after2 4524.97
+NET after2 br-lan 15973308 37155446
+NET after2 WLAN-5G 1792574089 16679073399
+NET after2 WLAN-2.4G 1174810 5742069
+NET after2 eth0 785503915 25070027
+NET after2 eth1 0 0
+NET after2 eth2 0 0
+NET after2 eth3 15767721708 1900654685
+{"hostname":"H69K","uptime_sec":4524,"rotation":90,"view_width":320,"view_height":480,"cpu":{"ncpu":4,"shown":4,"avg_usage":5.29,"cores":[{"usage":8.16,"freq_mhz":1992.0},{"usage":5.05,"freq_mhz":1992.0},{"usage":4.00,"freq_mhz":1992.0},{"usage":3.96,"freq_mhz":1992.0}]},"net":{"iface":"br-lan","present":1,"rx_bps":2085934.2,"tx_bps":683757.1,"link_mbps":1000,"up":1,"aggregated":1,"member_count":5,"members":"WLAN-2.4G,WLAN-5G,eth0,eth1,eth2"},"wan":{"iface":"eth3","present":1,"rx_bps":14692.2,"tx_bps":1466285.1,"link_mbps":-1,"up":1,"aggregated":0,"member_count":1,"members":"eth3"},"temp":{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":40.625},"temps":[{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":40.625},{"valid":1,"id":"hwmon1/temp1_input","short_label":"GPU","label":"gpu_thermal: temp1","temp_c":38.888},{"valid":1,"id":"hwmon3/temp1_input","short_label":"WiFi 0","label":"mt7915_phy0: temp1","temp_c":43.000},{"valid":1,"id":"hwmon4/temp1_input","short_label":"WiFi 1","label":"mt7915_phy1: temp1","temp_c":43.000},{"valid":1,"id":"thermal_zone0","short_label":"CPU TZ","label":"cpu-thermal","temp_c":40.625},{"valid":1,"id":"thermal_zone1","short_label":"GPU TZ","label":"gpu-thermal","temp_c":38.888}],"mem":{"total_kb":4026932,"available_kb":3761384,"used_kb":265548,"used_pct":6.59},"disk":{"valid":1,"mount":"/overlay","source":"/dev/loop0","fstype":"f2fs","total_kb":734016,"available_kb":622344,"used_kb":111672,"used_pct":15.21}}
+
+SNAP before3 4525.02
+NET before3 br-lan 15973624 37158424
+NET before3 WLAN-5G 1792641443 16679094624
+NET before3 WLAN-2.4G 1174810 5742069
+NET before3 eth0 785525010 25073298
+NET before3 eth1 0 0
+NET before3 eth2 0 0
+NET before3 eth3 15767721708 1900677747
+SNAP after3 4526.15
+NET after3 br-lan 15974509 37159901
+NET after3 WLAN-5G 1794282035 16679895562
+NET after3 WLAN-2.4G 1174852 5742111
+NET after3 eth0 786328745 25079503
+NET after3 eth1 0 0
+NET after3 eth2 0 0
+NET after3 eth3 15767738515 1902481823
+{"hostname":"H69K","uptime_sec":4526,"rotation":90,"view_width":320,"view_height":480,"cpu":{"ncpu":4,"shown":4,"avg_usage":7.08,"cores":[{"usage":11.22,"freq_mhz":816.0},{"usage":6.06,"freq_mhz":816.0},{"usage":5.05,"freq_mhz":816.0},{"usage":6.00,"freq_mhz":816.0}]},"net":{"iface":"br-lan","present":1,"rx_bps":2264556.4,"tx_bps":716980.4,"link_mbps":1000,"up":1,"aggregated":1,"member_count":5,"members":"WLAN-2.4G,WLAN-5G,eth0,eth1,eth2"},"wan":{"iface":"eth3","present":1,"rx_bps":15288.1,"tx_bps":1615417.6,"link_mbps":-1,"up":1,"aggregated":0,"member_count":1,"members":"eth3"},"temp":{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":40.625},"temps":[{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":40.625},{"valid":1,"id":"hwmon1/temp1_input","short_label":"GPU","label":"gpu_thermal: temp1","temp_c":38.333},{"valid":1,"id":"hwmon3/temp1_input","short_label":"WiFi 0","label":"mt7915_phy0: temp1","temp_c":43.000},{"valid":1,"id":"hwmon4/temp1_input","short_label":"WiFi 1","label":"mt7915_phy1: temp1","temp_c":43.000},{"valid":1,"id":"thermal_zone0","short_label":"CPU TZ","label":"cpu-thermal","temp_c":40.625},{"valid":1,"id":"thermal_zone1","short_label":"GPU TZ","label":"gpu-thermal","temp_c":38.333}],"mem":{"total_kb":4026932,"available_kb":3761124,"used_kb":265808,"used_pct":6.60},"disk":{"valid":1,"mount":"/overlay","source":"/dev/loop0","fstype":"f2fs","total_kb":734016,"available_kb":622344,"used_kb":111672,"used_pct":15.21}}
+
+

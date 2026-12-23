@@ -1,0 +1,3 @@
+turing-screen: loaded config turing-screen/tests/output-v41/explicit-wan.config
+turing-screen: WAN counter source eth0
+turing-screen: preview written to turing-screen/tests/output-v41/explicit-wan-config.png (480x320 logical, rotation=0 deg)

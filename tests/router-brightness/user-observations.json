@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-23",
+  "timezone": "Asia/Shanghai",
+  "device": "H69K 192.168.2.1",
+  "version": "4.1.1",
+  "low": {
+    "setting_percent": 0,
+    "raw_wire": 255,
+    "card": "h69k-brightness-low-v411",
+    "answer": "low-dim-visible",
+    "label": "明显变暗了，但仍可辨认内容"
+  },
+  "mid": {
+    "setting_percent": 50,
+    "raw_wire": 127,
+    "card": "h69k-brightness-mid-v411",
+    "answer": "mid-brighter-than-low",
+    "label": "比刚才更亮，但还没有到以前最亮的感觉"
+  },
+  "high": {
+    "setting_percent": 100,
+    "raw_wire": 0,
+    "card": "h69k-brightness-high-v411",
+    "answer": "high-brightest-confirmed",
+    "label": "比 50% 更亮，恢复到以前最亮的状态"
+  },
+  "final_setting_percent": 100,
+  "note": "人工目视反馈，不是光电测量；保留100%以对应修正前 brightness=0 的实际最亮状态。"
+}

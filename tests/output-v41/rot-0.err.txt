@@ -1,0 +1,2 @@
+turing-screen: WAN counter source wan
+turing-screen: preview written to C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v41\rot-0.png (480x320 logical, rotation=0 deg)

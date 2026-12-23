@@ -1,0 +1,38 @@
+﻿[
+    {
+        "target":  "x86_64-linux-musl",
+        "bytes":  2999776,
+        "sha256":  "10b46337d216c6a00264edb7740c03cc1c8a56bceff4dae6165e57b0ad53eac2",
+        "warnings_lines":  0
+    },
+    {
+        "target":  "aarch64-linux-musl",
+        "bytes":  3077168,
+        "sha256":  "b57ae53353f3dee06947852c3c85922bf9ebe230240f32317f7610b80cba1fda",
+        "warnings_lines":  0
+    },
+    {
+        "target":  "arm-linux-musleabihf",
+        "bytes":  2716348,
+        "sha256":  "0f70cb9a9e2a6bb55a1cd994db3aeed6dd0f371778bfb196badc8c185f64cea3",
+        "warnings_lines":  0
+    },
+    {
+        "target":  "mipsel-linux-musleabi",
+        "bytes":  2657860,
+        "sha256":  "c9d323b33a22ad5cc1357c92c43678ec3ffe399a82550117ab0f2d2070942629",
+        "warnings_lines":  0
+    },
+    {
+        "target":  "mips-linux-musleabi",
+        "bytes":  2665640,
+        "sha256":  "944f4f99c888306762cab3bb0b559c6819cbe0561b7ab15720b7a743fcb9f348",
+        "warnings_lines":  0
+    },
+    {
+        "target":  "x86_64-windows-gnu",
+        "bytes":  1104384,
+        "sha256":  "c619122f61da61419c1a4a29f78cd9070459e587b1dbdc0229fa4cd618a7ee12",
+        "warnings_lines":  0
+    }
+]

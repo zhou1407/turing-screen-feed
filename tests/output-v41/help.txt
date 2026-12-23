@@ -1,0 +1,41 @@
+turing-screen 4.1.0 - Turing 3.5" USB display system monitor
+
+Usage: turing-screen [options]
+  -c, --config FILE       UCI config file (default /etc/config/turing-screen)
+      --port DEVICE       serial device: auto | /dev/ttyACM0 | COM3
+      --root DIR          read metrics below DIR instead of / (tests)
+      --list-ifaces       list network interfaces selectable for iface
+      --list-temps        list temperature sources selectable for temp_source
+      --list-disks        list read-write filesystems selectable for disk
+      --find-panel        print the attached 1a86:5722 tty; exit 0 if found
+      --wait-panel MS     wait up to MS milliseconds for the panel
+      --once              render/refresh one frame, then exit
+      --preview FILE.png  save the upright logical view PNG (480x320 or 320x480)
+      --preview-raw FILE.png  save the 480x320 RGB565 frame after software rotation
+      --send              with --preview: send to the panel as well
+      --json              print the sampled metrics as JSON
+      --iface NAME        override iface (auto or a listed name; bridges sum members)
+      --wan-iface NAME    independent WAN source: auto (IPv4 default route) or an iface
+      --temp-source IDS   override temp_source: auto or up to 6 comma-separated ids
+      --disk MOUNT        filesystem to show: auto or a mount from --list-disks
+      --brightness N      backlight 0..100 percent (override)
+      --interval SEC      refresh and sampling period in seconds (> 0, no upper cap)
+      --show-memory 0|1   toggle the memory usage card
+      --show-disk 0|1     toggle the disk usage card
+      --show-wan 0|1      toggle the independent WAN throughput card (default 1)
+      --invert 0|1        invert panel scans (fixes upside-down output)
+      --mirror 0|1        mirror panel horizontally
+      --delta 0|1         send only changed rectangles after first frame (default 1)
+      --rotation DEG      clockwise physical mount angle: 0, 90, 180 or 270
+      --stats-file FILE   measured refresh statistics JSON (default /tmp/turing-screen-refresh.json)
+      All detected CPU cores are drawn using density-specific layouts; no CPU paging.
+  -h, --help              show this help
+  -V, --version           show version
+
+A daemon with port=auto exits quietly when no 1a86:5722 display is present;
+the init script starts it only after the strict USB VID:PID probe succeeds.
+Sampling ticks run at instance + (k + 0.5) * interval; display ticks run at
+instance + k * interval. The two schedules are offset by half a period.
+A slow first full frame can still overlap sampler ticks; later steady frames
+are paced against the measured render+send budget written to --stats-file.
+With --preview and without --send the panel is not touched (dry run).

@@ -1,0 +1,4 @@
+turing-screen: WAN counter source wan
+turing-screen: temperature source 'hwmon0/temp1_input' not found, skipped
+turing-screen: no valid temperature source, falling back to auto
+turing-screen: preview written to C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v41\single-eth0-wan-wan.png (480x320 logical, rotation=0 deg)

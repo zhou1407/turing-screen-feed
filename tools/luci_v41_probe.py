@@ -1,0 +1,32 @@
+import os, sys, json, time
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'pydeps'))
+from playwright.sync_api import sync_playwright
+EDGE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+HOST = 'http://192.168.2.1'; OUT = os.path.join(os.path.dirname(__file__), '..', 'tests', 'router-v41')
+os.makedirs(OUT, exist_ok=True)
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path=EDGE,headless=True,args=['--no-sandbox']); ctx=b.new_context(viewport={'width':1440,'height':1050},locale='zh-CN'); p=ctx.new_page(); errs=[]
+    p.on('pageerror', lambda e: errs.append('pageerror '+str(e)))
+    p.on('console', lambda m: errs.append('console '+m.type+': '+m.text) if m.type=='error' and '403' not in m.text else None)
+    p.goto(HOST+'/cgi-bin/luci/',wait_until='domcontentloaded',timeout=30000); p.fill('#cbi-input-user','root'); p.fill('#cbi-input-password',os.environ['TS_ROUTER_PASS']); p.click('input[type=submit]'); p.wait_for_timeout(1600)
+    p.goto(HOST+'/cgi-bin/luci/admin/services/turing-screen',wait_until='domcontentloaded',timeout=30000); p.wait_for_selector('#ts-apply',timeout=20000); p.wait_for_function("document.querySelector('#ts-preview-meta').textContent.indexOf('实际采样')>=0",timeout=25000); p.wait_for_timeout(500)
+    print('STATE', p.locator('#ts-state-title').inner_text(), '|', p.locator('#ts-state-sub').inner_text(), '| pid shown in meta', p.locator('#ts-version').inner_text())
+    print('VALUES', {k:p.locator(k).input_value() for k in ['#ts-iface','#ts-interval','#ts-brightness','#ts-disk','#ts-rotation','#ts-wan-iface']}, 'diskCheck',p.is_checked('#ts-show-disk'),'memCheck',p.is_checked('#ts-show-memory'),'threadControls',p.locator('#ts-top-n,#ts-show-threads').count())
+    print('DISK_OPTIONS', p.locator('#ts-disk option').all_inner_texts())
+    print('REFRESH_NOTE', p.locator('#ts-refresh-note').inner_text(), 'min',p.locator('#ts-interval').get_attribute('min'), 'presetsDisabled',p.locator('[data-interval]').evaluate_all("els=>els.map(e=>[e.dataset.interval,e.disabled])"))
+    print('METRICS_META', p.locator('#ts-preview-meta').inner_text(), '| disk',p.locator('#ts-m-disk').inner_text(), '| cpu',p.locator('#ts-m-cpu').inner_text(),'| mem',p.locator('#ts-m-mem').inner_text())
+    print('HERO_TITLE_COLOR', p.locator('.ts-hero h2').evaluate("e=>getComputedStyle(e).color"), 'tempCards', p.locator('input[data-temp-id]:checked').count(), 'footerDisplay', p.locator('.cbi-page-actions').evaluate_all("els=>els.map(e=>getComputedStyle(e).display)"))
+    print('CHECKED_IDS', p.locator('input[data-temp-id]:checked').evaluate_all("els=>els.map(e=>e.dataset.tempId)"))
+    print('ROTATION_BADGE', p.locator('#ts-rotation-badge').inner_text(), 'NATURAL', p.locator('#ts-preview-img').evaluate('e=>[e.naturalWidth,e.naturalHeight]'), 'ALT', p.locator('#ts-preview-img').get_attribute('alt'))
+    print('PAGE_ERRORS', json.dumps(errs,ensure_ascii=False))
+    print('SHOW_WAN', p.is_checked('#ts-show-wan'), 'SHOW_DISK', p.is_checked('#ts-show-disk'), 'SHOW_MEMORY', p.is_checked('#ts-show-memory'))
+    print('WAN_OPTIONS', p.locator('#ts-wan-iface option').all_text_contents())
+    print('METRICS_LAN', p.locator('#ts-m-lan').inner_text(), '| title', p.locator('#ts-m-lan').get_attribute('title'))
+    print('METRICS_LAN_RX', p.locator('#ts-m-rx').inner_text(), '| title', p.locator('#ts-m-rx').get_attribute('title'))
+    print('METRICS_LAN_TX', p.locator('#ts-m-tx').inner_text(), '| title', p.locator('#ts-m-tx').get_attribute('title'))
+    print('METRICS_WAN_RX', p.locator('#ts-m-wanrx').inner_text(), '| title', p.locator('#ts-m-wanrx').get_attribute('title'))
+    print('METRICS_WAN_TX', p.locator('#ts-m-wantx').inner_text(), '| title', p.locator('#ts-m-wantx').get_attribute('title'))
+    print('METRIC_GRID_COLUMNS', p.locator('.ts-metrics').evaluate('e=>getComputedStyle(e).gridTemplateColumns'))
+    p.screenshot(path=os.path.join(OUT,'luci-v41-page.png'),full_page=False)
+    p.locator('#ts-wan-iface').scroll_into_view_if_needed(); p.wait_for_timeout(350); p.screenshot(path=os.path.join(OUT,'luci-v41-wan-controls.png'),full_page=False)
+    ctx.close(); b.close()

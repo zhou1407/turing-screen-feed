@@ -5,7 +5,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=turing-screen
-PKG_VERSION:=4.0.0
+PKG_VERSION:=4.1.1
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT AND OFL-1.1
 PKG_MAINTAINER:=turing-screen contributors

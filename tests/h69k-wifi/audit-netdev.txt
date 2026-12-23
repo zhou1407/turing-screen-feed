@@ -1,0 +1,122 @@
+====DATE====
+Tue Dec 22 18:30:13 CST 2026
+ 18:30:13 up 51 min,  load average: 1.15, 1.05, 0.87
+====TS_STATUS====
+{"running":1,"enabled":1,"pid":7155,"device":"ttyACM0","version":"turing-screen 4.0.0","usb":["ttyACM0"],"refresh":{"pid":7155,"interval_ms":1000.000,"offset_ms":500.000,"frames":463,"steady_samples":32,"avg_refresh_ms":200.025,"min_refresh_ms":127.881,"max_refresh_ms":277.701,"last_refresh_ms":209.238,"full_frames":1,"avg_full_refresh_ms":1772.635,"measured":1}}
+
+====TS_CONFIG====
+turing-screen.main=turing-screen
+turing-screen.main.enabled='1'
+turing-screen.main.port='auto'
+turing-screen.main.iface='br-lan'
+turing-screen.main.temp_source='hwmon0/temp1_input,hwmon1/temp1_input,hwmon3/temp1_input,hwmon4/temp1_input,thermal_zone0,thermal_zone1'
+turing-screen.main.brightness='80'
+turing-screen.main.interval='1'
+turing-screen.main.show_memory='1'
+turing-screen.main.invert='0'
+turing-screen.main.mirror='0'
+turing-screen.main.delta='1'
+turing-screen.main.show_disk='1'
+turing-screen.main.disk='auto'
+turing-screen.main.rotation='90'
+====NETDEV_CLASS====
+WLAN-2.4G type=1 up=up carrier=1 speed= mtu=1500 master=../../../../../../../virtual/net/br-lan wireless=no phy=yes
+WLAN-5G type=1 up=up carrier=1 speed= mtu=1500 master=../../../../../../../virtual/net/br-lan wireless=no phy=yes
+br-lan type=1 up=up carrier=1 speed=1000 mtu=1500 master= wireless=no phy=no
+eth0 type=1 up=up carrier=1 speed=1000 mtu=1500 master=../../../../virtual/net/br-lan wireless=no phy=no
+eth1 type=1 up=down carrier=0 speed=-1 mtu=1500 master=../../../../../../../virtual/net/br-lan wireless=no phy=no
+eth2 type=1 up=down carrier=0 speed=-1 mtu=1500 master=../../../../../../../virtual/net/br-lan wireless=no phy=no
+eth3 type=1 up=unknown carrier=1 speed=-1 mtu=1500 master= wireless=no phy=no
+lo type=772 up=unknown carrier=1 speed= mtu=65536 master= wireless=no phy=no
+====NETDEV_STATS====
+WLAN-2.4G rx_bytes=1122338 tx_bytes=5012573 rx_packets=4485 tx_packets=16796 rx_errors=0 tx_errors=0 rx_dropped=0 tx_dropped=0
+WLAN-5G rx_bytes=572777987 tx_bytes=12529716012 rx_packets=1276774 tx_packets=8972965 rx_errors=0 tx_errors=0 rx_dropped=155 tx_dropped=0
+br-lan rx_bytes=8925489 tx_bytes=29823107 rx_packets=62438 tx_packets=37375 rx_errors=0 tx_errors=0 rx_dropped=5 tx_dropped=7
+eth0 rx_bytes=346921885 tx_bytes=11996737 rx_packets=299761 tx_packets=58456 rx_errors=0 tx_errors=0 rx_dropped=4 tx_dropped=0
+eth1 rx_bytes=0 tx_bytes=0 rx_packets=0 tx_packets=0 rx_errors=0 tx_errors=0 rx_dropped=0 tx_dropped=4
+eth2 rx_bytes=0 tx_bytes=0 rx_packets=0 tx_packets=0 rx_errors=0 tx_errors=0 rx_dropped=0 tx_dropped=0
+eth3 rx_bytes=12074863912 tx_bytes=624399204 rx_packets=8671538 tx_packets=1226981 rx_errors=0 tx_errors=0 rx_dropped=0 tx_dropped=1
+lo rx_bytes=4607822 tx_bytes=4607822 rx_packets=30591 tx_packets=30591 rx_errors=0 tx_errors=0 rx_dropped=0 tx_dropped=0
+====BRIDGE_LINKS====
+/sys/class/net/br-lan/brif:
+WLAN-2.4G WLAN-5G eth0 eth1 eth2 
+====PROC_NET_DEV====
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo: 4607822   30591    0    0    0     0          0         0  4607822   30591    0    0    0     0       0          0
+  eth0: 346985817  299816    0    4    0     0          0         0 11999066   58471    0    0    0     0       0          0
+  eth1:       0       0    0    0    0     0          0         0        0       0    0    4    0     0       0          0
+  eth2:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+br-lan: 8926213   62449    0    5    0     0          0     10426 29824921   37384    0    7    0     0       0          0
+WLAN-2.4G: 1122338    4485    0    0    0     0          0         0  5013485   16804    0    0    0     0       0          0
+WLAN-5G: 572935697 1277009    0  155    0     0          0         0 12530947186 8973837    0    0    0     0       0          0
+  eth3: 12075203416 8671758    0    0    0     0          0         0 624401305 1227001    0    1    0     0       0          0
+====TOOLS====
+ip: /usr/bin/ip
+iw: /usr/sbin/iw
+iwinfo: /usr/bin/iwinfo
+brctl: /usr/sbin/brctl
+bridge: missing
+ss: missing
+jq: /usr/bin/jq
+====IW_DEV====
+phy#1
+	Interface WLAN-5G
+		ifindex 7
+		wdev 0x100000001
+		addr 00:0a:52:09:59:bb
+		ssid H69K-5G
+		type AP
+		channel 149 (5745 MHz), width: 80 MHz, center1: 5775 MHz
+		txpower 30.00 dBm
+		multicast TXQ:
+			qsz-byt	qsz-pkt	flows	drops	marks	overlmt	hashcol	tx-bytes	tx-packets
+			0	0	14784	0	0	0	47	3016657		21631
+phy#0
+	Interface WLAN-2.4G
+		ifindex 6
+		wdev 0x1
+		addr 00:0a:52:09:59:ba
+		ssid H69K-2.4G
+		type AP
+		channel 8 (2447 MHz), width: 20 MHz, center1: 2447 MHz
+		txpower 17.00 dBm
+		multicast TXQ:
+			qsz-byt	qsz-pkt	flows	drops	marks	overlmt	hashcol	tx-bytes	tx-packets
+			0	0	11544	0	0	0	0	1621175		11797
+====I_WINFO====
+WLAN-2.4G ESSID: "H69K-2.4G"
+         Access Point: 00:0a:52:09:59:ba
+         Mode: Master  Channel: 8 (2.447 GHz)  HT Mode: HE20
+         Center Channel 1: 8 2: unknown
+         Tx-Power: 17 dBm  Link Quality: 61/70
+         Signal: -49 dBm  Noise: -86 dBm
+         Bit Rate: 172.0 MBit/s
+         Encryption: SAE / WPA-PSK / WPA-PSK-SHA256 (CCMP)
+         Type: nl80211  HW Mode(s): 802.11ax/n/g/b
+         Hardware: 0x14c3:0x7906 0x14c3:0x7906 [MediaTek MT7916AN]
+         TX power offset: none
+         Channel offset: none
+         Supports VAPs: yes  PHY name: phy0
+
+WLAN-5G ESSID: "H69K-5G"
+         Access Point: 00:0a:52:09:59:bb
+         Mode: Master  Channel: 149 (5.745 GHz)  HT Mode: HE80
+         Center Channel 1: 155 2: unknown
+         Tx-Power: 30 dBm  Link Quality: 64/70
+         Signal: -46 dBm  Noise: -92 dBm
+         Bit Rate: 1085.5 MBit/s
+         Encryption: SAE (CCMP)
+         Type: nl80211  HW Mode(s): 802.11ax/ac/n
+         Hardware: 0x14c3:0x7906 0x14c3:0x7906 [MediaTek MT7916AN]
+         TX power offset: none
+         Channel offset: none
+         Supports VAPs: yes  PHY name: phy1
+
+====BRCTL====
+bridge name	bridge id		STP enabled	interfaces
+br-lan		7000.32f280571ec4	no		eth0
+							WLAN-2.4G
+							WLAN-5G
+							eth1
+							eth2

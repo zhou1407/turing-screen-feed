@@ -1,0 +1,90 @@
+PASS default UCI: selected br-lan is aggregated from exactly five sorted members
+PASS default UCI: LAN link is 1000 Mbps/up from master
+PASS default UCI: aggregated LAN RX finite/nonzero, fixture-jitter tolerance: 13724459 B/s vs nominal 12250000 (112.0%)
+PASS default UCI: aggregated LAN TX finite/nonzero, fixture-jitter tolerance: 5557244 B/s vs nominal 4975000 (111.7%)
+PASS default UCI: independent WAN uses only own counter on wan
+PASS default UCI: WAN RX finite/nonzero, fixture-jitter tolerance: 1418461 B/s vs nominal 1250000 (113.5%)
+PASS default UCI: WAN TX finite/nonzero, fixture-jitter tolerance: 283692 B/s vs nominal 250000 (113.5%)
+PASS default UCI: six selected temperatures survive alongside network cards
+PASS obsolete thread/paging fields remain absent
+PASS PNG signature
+PASS default preview 480x320
+PASS non-bridge eth0 uses direct counters, not aggregation
+PASS eth0 direct RX=6.25MB/s nominal finite/nonzero, fixture-jitter tolerance: 4094225 B/s vs nominal 6250000 (65.5%)
+PASS eth0 direct TX=3.125MB/s nominal finite/nonzero, fixture-jitter tolerance: 2047112 B/s vs nominal 3125000 (65.5%)
+PASS eth0/WAN case: independent WAN uses only own counter on wan
+PASS eth0/WAN case: WAN RX finite/nonzero, fixture-jitter tolerance: 818843 B/s vs nominal 1250000 (65.5%)
+PASS eth0/WAN case: WAN TX finite/nonzero, fixture-jitter tolerance: 163767 B/s vs nominal 250000 (65.5%)
+PASS show-wan=0: selected br-lan is aggregated from exactly five sorted members
+PASS show-wan=0: LAN link is 1000 Mbps/up from master
+PASS show-wan=0: aggregated LAN RX finite/nonzero, fixture-jitter tolerance: 12415775 B/s vs nominal 12250000 (101.4%)
+PASS show-wan=0: aggregated LAN TX finite/nonzero, fixture-jitter tolerance: 5044519 B/s vs nominal 4975000 (101.4%)
+PASS show-wan=0: no WAN sample and empty metadata
+PASS PNG signature
+PASS LAN-only card remains 480x320
+PASS invalid WAN fallback: selected br-lan is aggregated from exactly five sorted members
+PASS invalid WAN fallback: LAN link is 1000 Mbps/up from master
+PASS invalid WAN fallback: aggregated LAN RX finite/nonzero, fixture-jitter tolerance: 11678429 B/s vs nominal 12250000 (95.3%)
+PASS invalid WAN fallback: aggregated LAN TX finite/nonzero, fixture-jitter tolerance: 4742873 B/s vs nominal 4975000 (95.3%)
+PASS invalid WAN fallback: independent WAN uses only own counter on wan
+PASS invalid WAN fallback: WAN RX finite/nonzero, fixture-jitter tolerance: 1191676 B/s vs nominal 1250000 (95.3%)
+PASS invalid WAN fallback: WAN TX finite/nonzero, fixture-jitter tolerance: 238336 B/s vs nominal 250000 (95.3%)
+PASS invalid wan_iface warns then falls back to default route
+PASS rot-0: logical view 480x320
+PASS PNG signature
+PASS rot-0: PNG dimensions match view
+PASS rot-0: all four cores and frequencies sampled
+PASS rot-0: all six temperatures present
+PASS rot-0: selected br-lan is aggregated from exactly five sorted members
+PASS rot-0: LAN link is 1000 Mbps/up from master
+PASS rot-0: aggregated LAN RX finite/nonzero, fixture-jitter tolerance: 11603009 B/s vs nominal 12250000 (94.7%)
+PASS rot-0: aggregated LAN TX finite/nonzero, fixture-jitter tolerance: 4733424 B/s vs nominal 4975000 (95.1%)
+PASS rot-0: independent WAN uses only own counter on wan
+PASS rot-0: WAN RX finite/nonzero, fixture-jitter tolerance: 1160958 B/s vs nominal 1250000 (92.9%)
+PASS rot-0: WAN TX finite/nonzero, fixture-jitter tolerance: 232190 B/s vs nominal 250000 (92.9%)
+PASS rot-90: logical view 320x480
+PASS PNG signature
+PASS rot-90: PNG dimensions match view
+PASS rot-90: all four cores and frequencies sampled
+PASS rot-90: all six temperatures present
+PASS rot-90: selected br-lan is aggregated from exactly five sorted members
+PASS rot-90: LAN link is 1000 Mbps/up from master
+PASS rot-90: aggregated LAN RX finite/nonzero, fixture-jitter tolerance: 10648047 B/s vs nominal 12250000 (86.9%)
+PASS rot-90: aggregated LAN TX finite/nonzero, fixture-jitter tolerance: 4324411 B/s vs nominal 4975000 (86.9%)
+PASS rot-90: independent WAN uses only own counter on wan
+PASS rot-90: WAN RX finite/nonzero, fixture-jitter tolerance: 1086536 B/s vs nominal 1250000 (86.9%)
+PASS rot-90: WAN TX finite/nonzero, fixture-jitter tolerance: 217307 B/s vs nominal 250000 (86.9%)
+PASS rot-180: logical view 480x320
+PASS PNG signature
+PASS rot-180: PNG dimensions match view
+PASS rot-180: all four cores and frequencies sampled
+PASS rot-180: all six temperatures present
+PASS rot-180: selected br-lan is aggregated from exactly five sorted members
+PASS rot-180: LAN link is 1000 Mbps/up from master
+PASS rot-180: aggregated LAN RX finite/nonzero, fixture-jitter tolerance: 12216579 B/s vs nominal 12250000 (99.7%)
+PASS rot-180: aggregated LAN TX finite/nonzero, fixture-jitter tolerance: 4961203 B/s vs nominal 4975000 (99.7%)
+PASS rot-180: independent WAN uses only own counter on wan
+PASS rot-180: WAN RX finite/nonzero, fixture-jitter tolerance: 1246352 B/s vs nominal 1250000 (99.7%)
+PASS rot-180: WAN TX finite/nonzero, fixture-jitter tolerance: 249271 B/s vs nominal 250000 (99.7%)
+PASS rot-270: logical view 320x480
+PASS PNG signature
+PASS rot-270: PNG dimensions match view
+PASS rot-270: all four cores and frequencies sampled
+PASS rot-270: all six temperatures present
+PASS rot-270: selected br-lan is aggregated from exactly five sorted members
+PASS rot-270: LAN link is 1000 Mbps/up from master
+PASS rot-270: aggregated LAN RX finite/nonzero, fixture-jitter tolerance: 12124582 B/s vs nominal 12250000 (99.0%)
+PASS rot-270: aggregated LAN TX finite/nonzero, fixture-jitter tolerance: 4924064 B/s vs nominal 4975000 (99.0%)
+PASS rot-270: independent WAN uses only own counter on wan
+PASS rot-270: WAN RX finite/nonzero, fixture-jitter tolerance: 1237202 B/s vs nominal 1250000 (99.0%)
+PASS rot-270: WAN TX finite/nonzero, fixture-jitter tolerance: 247440 B/s vs nominal 250000 (99.0%)
+PASS legacy UCI without new keys gets bridge aggregation default
+PASS legacy UCI gets WAN auto default route
+PASS UCI wan_iface=eth0 pins independent WAN without changing LAN aggregation
+PASS explicit WAN UCI keeps LAN aggregation metadata
+PASS deterministic collector/route unit: 17 PASS, 0 FAIL
+PASS no deterministic unit failure
+PASS load thresholds and single-bar tests still pass
+PASS delta rendering still passes
+PASS CLI help documents WAN source/switch
+SUMMARY: 89 PASS, 0 FAIL

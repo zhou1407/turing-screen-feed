@@ -893,6 +893,158 @@ static void draw_net_card(uint16_t *fb, int x, int y, int w, int h, const ts_sna
     }
 }
 
+
+/* ------------------------------------------------------------------ */
+/* v4.1 network cards: LAN (bridge-member aggregate) + WAN separately   */
+/* ------------------------------------------------------------------ */
+
+static int net_rate_strings(const ts_net_metrics *n, char *rx, size_t rxn, char *tx, size_t txn)
+{
+    if (!n->present) { snprintf(rx, rxn, "--"); snprintf(tx, txn, "--"); return 0; }
+    fmt_rate(rx, rxn, n->rx_bps);
+    fmt_rate(tx, txn, n->tx_bps);
+    return 1;
+}
+
+/* Draw a single network card with a role ("LAN" or "WAN").
+ * Wide, short cards use a compact left-title/right-metrics split, so all
+ * data fits in 46 px beside the stat tiles. Narrow portrait cards (width
+ * about 152 px) put the title above two stacked RX/TX rows. Tall wide cards
+ * use the stacked style with larger type. */
+static void draw_net_metric_card(uint16_t *fb, int x, int y, int w, int h,
+                                 const ts_net_metrics *n, const char *role, uint16_t accent)
+{
+    draw_panel(fb, x, y, w, h);
+    char rxv[40], txv[40];
+    net_rate_strings(n, rxv, sizeof(rxv), txv, sizeof(txv));
+    char status[24] = "";
+    uint16_t scol = C_MUTED;
+    if (!n->iface[0] || !n->present) snprintf(status, sizeof(status), "--");
+    else if (n->up == 0) { snprintf(status, sizeof(status), "DOWN"); scol = C_AMBER; }
+    else if (n->link_mbps > 0) snprintf(status, sizeof(status), "%dM", n->link_mbps);
+    else if (n->up == 1) snprintf(status, sizeof(status), "UP");
+    else snprintf(status, sizeof(status), "--");
+
+    if (w >= 220 && h < 64) {
+        /* Wide compact split: two-line identity at left, RX/TX rows at right. */
+        const ts_font_t *tf = ui(16), *nf = ui(14), *sf = mono(12);
+        const ts_font_t *lf = ui(h >= 54 ? 15 : 13);
+        const ts_font_t *vf = NULL;
+        float lw = text_width(lf, "RX"); float lw2 = text_width(lf, "TX");
+        if (lw2 > lw) lw = lw2;
+        const char *sample = "00.0 MB/s";
+        const int sizes[] = {48,46,44,42,40,38,36,34,32,30,28,26,24,22,21,20,19,18,17,16,15,14,13,12};
+        for (size_t i = 0; i < sizeof(sizes)/sizeof(sizes[0]); i++) {
+            int px = sizes[i]; const ts_font_t *f = mono(px);
+            if (2 * px > h - 4) continue;
+            if (text_width(f, sample) + lw + 4.0f + 12.0f <= (float)(w - 17)) { vf = f; break; }
+        }
+        if (!vf) vf = mono(12);
+        int right = x + w - 8;
+        float reserve = text_width(vf, sample);
+        float labels_right = (float)right - reserve - 4.0f;
+        float labels_x = labels_right - lw;
+        float left_limit = labels_x - 5.0f;
+        float left_x = (float)x + 17.0f;
+        float cy1 = (float)y + 2.0f + (float)vf->px * 0.5f;
+        float cy2 = cy1 + (float)vf->px + ((float)h - 4.0f - (float)vf->px * 2.0f) * 0.0f;
+        float avail = left_limit - left_x;
+        fill_round_rect(fb, x + 9, iround(cy1) - 7, 3, 14, 1, accent);
+        float rw = text_width(tf, role);
+        text_draw(fb, tf, left_x, mid_base(tf, cy1), role, accent);
+        if (status[0]) {
+            float sw = text_width(sf, status);
+            float sx = left_x + rw + 4.0f;
+            if (sx + sw <= left_limit) text_draw(fb, sf, sx, mid_base(sf, cy1), status, scol);
+        }
+        char ident[80];
+        if (n->aggregated && n->member_count > 0)
+            snprintf(ident, sizeof(ident), "%s x%d", n->iface[0] ? n->iface : "n/a", n->member_count);
+        else snprintf(ident, sizeof(ident), "%s", n->iface[0] ? n->iface : "n/a");
+        text_fit_left(fb, nf, left_x, mid_base(nf, cy2), avail > 0 ? avail : 1.0f, ident, C_MUTED);
+
+        float rxw = text_width(lf, "RX");
+        text_draw(fb, lf, labels_right - rxw, mid_base(lf, cy1), "RX", C_CYAN);
+        text_draw(fb, lf, labels_right - text_width(lf, "TX"), mid_base(lf, cy2), "TX", C_AMBER);
+        text_right(fb, vf, right, mid_base(vf, cy1), rxv, C_TEXT);
+        text_right(fb, vf, right, mid_base(vf, cy2), txv, C_TEXT);
+        return;
+    }
+
+    /* Stacked layout: title row, optional aggregate explanation, two metrics rows. */
+    const ts_font_t *tf = ui(h >= 96 ? 20 : h >= 78 ? 18 : h >= 64 ? 16 : 15);
+    const ts_font_t *nf = ui(tf->px >= 20 ? 15 : tf->px >= 18 ? 14 : 13);
+    const ts_font_t *sf = mono(h >= 84 ? 14 : 12);
+    const ts_font_t *lf = ui(h >= 86 ? 15 : h >= 64 ? 14 : 13);
+    float cy_title = (float)y + 5.0f + tf->px * 0.5f;
+    fill_round_rect(fb, x + 9, iround(cy_title) - 7, 3, 14, 1, accent);
+    float left_x = (float)x + 17.0f;
+    float rw = text_width(tf, role);
+    text_draw(fb, tf, left_x, mid_base(tf, cy_title), role, accent);
+    float sw = text_width(sf, status);
+    float sx = (float)(x + w - 8) - sw;
+    if (status[0]) text_draw(fb, sf, sx, mid_base(sf, cy_title), status, scol);
+    float ix = left_x + rw + 5.0f;
+    float iw = sx - 5.0f - ix;
+    char ident[48]; snprintf(ident, sizeof(ident), "%s", n->iface[0] ? n->iface : "n/a");
+    if (iw > 3.0f) text_fit_left(fb, nf, ix, mid_base(nf, cy_title), iw, ident, C_TEXT);
+
+    int agg_note = n->aggregated && h >= 90;
+    if (agg_note) {
+        const ts_font_t *df = ui(13);
+        char note[64];
+        snprintf(note, sizeof(note), "sum of %d bridge members", n->member_count);
+        text_fit_left(fb, df, (float)x + 17.0f, mid_base(df, (float)y + tf->px + 10.0f),
+                      (float)w - 26.0f, note, C_MUTED);
+    }
+
+    int top_offset = 5 + (int)tf->px + (agg_note ? 13 : 0) + 3;
+    int avail_h = h - top_offset - 3;
+    float lw = text_width(lf, "RX"); float lw2 = text_width(lf, "TX");
+    if (lw2 > lw) lw = lw2;
+    float avail_w = (float)(w - 10 - 8) - lw - 4.0f;
+    const char *sample = "00.0 MB/s";
+    const int sizes[] = {48,46,44,42,40,38,36,34,32,30,28,26,24,22,21,20,19,18,17,16,15,14,13,12};
+    const ts_font_t *vf = NULL;
+    for (size_t i = 0; i < sizeof(sizes)/sizeof(sizes[0]); i++) {
+        int px = sizes[i]; const ts_font_t *f = mono(px);
+        if (2 * px > avail_h) continue;
+        if (text_width(f, sample) <= avail_w) { vf = f; break; }
+    }
+    if (!vf) {
+        for (size_t i = 0; i < sizeof(sizes)/sizeof(sizes[0]); i++) {
+            const ts_font_t *f = mono(sizes[i]);
+            if (2 * sizes[i] <= avail_h) { vf = f; break; }
+        }
+    }
+    if (!vf) vf = mono(12);
+    int block_h = 2 * (int)vf->px;
+    float block_top = (float)y + (float)top_offset + (float)(avail_h - block_h) / 2.0f;
+    if (block_top < (float)y + (float)top_offset) block_top = (float)y + (float)top_offset;
+    float cy1 = block_top + (float)vf->px * 0.5f;
+    float cy2 = cy1 + (float)vf->px;
+    text_draw(fb, lf, (float)x + 10.0f, mid_base(lf, cy1), "RX", C_CYAN);
+    text_draw(fb, lf, (float)x + 10.0f, mid_base(lf, cy2), "TX", C_AMBER);
+    text_right(fb, vf, x + w - 8, mid_base(vf, cy1), rxv, C_TEXT);
+    text_right(fb, vf, x + w - 8, mid_base(vf, cy2), txv, C_TEXT);
+}
+
+/* Full-width LAN when WAN is hidden/unavailable; otherwise two independent cards. */
+static void draw_network_cards(uint16_t *fb, int x, int y, int w, int h,
+                               const ts_config *cfg, const ts_snapshot *snap)
+{
+    int has_wan = cfg->show_wan && snap->wan.iface[0] != 0;
+    if (!has_wan) {
+        draw_net_metric_card(fb, x, y, w, h, &snap->net, "LAN", C_CYAN);
+        return;
+    }
+    int gap = 4;
+    int lw = (w - gap) / 2;
+    int rw = w - gap - lw;
+    draw_net_metric_card(fb, x, y, lw, h, &snap->net, "LAN", C_CYAN);
+    draw_net_metric_card(fb, x + lw + gap, y, rw, h, &snap->wan, "WAN", C_VIOLET);
+}
+
 /* ------------------------------------------------------------------ */
 /* main entry                                                          */
 /* ------------------------------------------------------------------ */
@@ -938,9 +1090,9 @@ static void render_landscape(uint16_t *fb, const ts_snapshot *s, const ts_config
         } else {
             draw_disk_tile(fb, x, ly, W, stats_h, s);
         }
-        draw_net_card(fb, x, ny, W, net_h, s);
+        draw_network_cards(fb, x, ny, W, net_h, cfg, s);
     } else {
-        draw_net_card(fb, x, ly, W, net_h, s);
+        draw_network_cards(fb, x, ly, W, net_h, cfg, s);
     }
 }
 
@@ -1155,9 +1307,10 @@ static void render_portrait(uint16_t *fb, const ts_snapshot *s, const ts_config 
     int ly = top + temp_h + gap, LH = bottom - ly;
     int stats_on = cfg->show_memory || cfg->show_disk, net_h = LH, stats_h = 0;
     if (stats_on) {
-        if (LH >= 186) net_h = 102; else if (LH >= 150) net_h = 76; else net_h = 46;
+        if (LH >= 186) net_h = 102; else if (LH >= 150) net_h = 76; else net_h = LH;
         stats_h = LH - net_h - gap;
-        /* If two compact tiles cannot get at least 80px, give that space to NET. */
+        /* A stacked narrow network card needs at least ~64 px; if the stats
+         * tiles would drop below 80 px, give the full area to the two nets. */
         if (stats_h < 80) { stats_h = 0; stats_on = 0; net_h = LH; }
     }
     if (stats_on) {
@@ -1165,8 +1318,8 @@ static void render_portrait(uint16_t *fb, const ts_snapshot *s, const ts_config 
         if (cfg->show_memory && cfg->show_disk) { int mw = (W - gap) / 2; draw_memory_tile_portrait(fb, x, ly, mw, stats_h, s); draw_disk_tile_portrait(fb, x + mw + gap, ly, W - mw - gap, stats_h, s); }
         else if (cfg->show_memory) draw_memory_tile_portrait(fb, x, ly, W, stats_h, s);
         else draw_disk_tile_portrait(fb, x, ly, W, stats_h, s);
-        draw_net_card(fb, x, ny, W, net_h, s);
-    } else draw_net_card(fb, x, ly, W, net_h, s);
+        draw_network_cards(fb, x, ny, W, net_h, cfg, s);
+    } else draw_network_cards(fb, x, ly, W, net_h, cfg, s);
 }
 
 /* Public rendering API. Return an upright, human-viewed logical image.

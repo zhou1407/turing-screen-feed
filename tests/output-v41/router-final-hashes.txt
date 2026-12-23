@@ -1,0 +1,7 @@
+461383 /tmp/turing-screen-luci-preview.png
+548121548ffb6bdd310dba503a5cdc6e9b2f8182c31062206747a1ae759e649c  /tmp/turing-screen-luci-preview.png
+6c5e15c718006b1397b81ad125f96791b3193fec93f5919a73ba5ddcc8637c55  /usr/bin/turing-screen
+bdc3a383710727d5d99b944c55f7ed4a302cd1e308ae1bc3bcf172bb9de35318  /www/luci-static/resources/view/turing-screen/control.js
+ea0491c31d681c9d8b87b2629d76d8db71aa3a3d8517c07d747228b21a83ca53  /etc/config/turing-screen
+{"running":1,"enabled":1,"pid":31905,"device":"ttyACM0","version":"turing-screen 4.1.0","usb":["ttyACM0"],"refresh":{"pid":31905,"interval_ms":1000.000,"offset_ms":500.000,"frames":31,"steady_samples":30,"avg_refresh_ms":220.941,"min_refresh_ms":158.222,"max_refresh_ms":331.150,"last_refresh_ms":178.826,"full_frames":1,"avg_full_refresh_ms":1768.865,"measured":1}}
+

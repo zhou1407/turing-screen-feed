@@ -4,23 +4,26 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define TS_VERSION "4.0.0"
+#define TS_VERSION "4.1.1"
 #define TS_SCREEN_W 480
 #define TS_SCREEN_H 320
 #define TS_MAX_CORES 64
 #define TS_MAX_TEMPS 192
 #define TS_MAX_SELECTED_TEMPS 6
 #define TS_MAX_DISKS 64
+#define TS_MAX_NET_MEMBERS 16
 
 typedef struct {
     char port[128];        /* "auto" or /dev/ttyACM0 */
     char iface[32];        /* "auto" or network interface name */
+    char wan_iface[32];    /* "auto" (default route) or a listed network interface */
     char temp_source[512]; /* "auto" or one/comma-separated ids from --list-temps (max 6) */
     char disk[128];        /* "auto" or a mount point from --list-disks */
-    int brightness;        /* 0..100 percent */
+    int brightness;        /* 0..100 percent: 0 = dimmest, 100 = brightest */
     double interval;       /* target screen refresh period; sampling runs at a half-period offset */
     int show_memory;
     int show_disk;
+    int show_wan;          /* show the independent WAN throughput card */
     int invert;            /* 1 = orientation arg 3 (flipped), 0 = normal landscape arg 2 */
     int mirror;            /* 1 = opcode 122 body byte 0 = 1, 0 = normal (vendor mirrorMode) */
     int delta;             /* 1 = send only changed rectangles on later daemon frames */
@@ -36,12 +39,15 @@ typedef struct {
 } ts_cpu_metrics;
 
 typedef struct {
-    char iface[32];
+    char iface[32];        /* configured interface (br-lan for the aggregate card) */
     int present;
     double rx_bps;
     double tx_bps;
     int link_mbps;                  /* -1 unknown */
     int up;                         /* 1 up, 0 not up, -1 unknown */
+    int aggregated;                 /* 1 when counters are summed over bridge members */
+    int member_count;               /* active source count: bridge members, or 1 */
+    char members[192];              /* comma-separated actual counter source names */
 } ts_net_metrics;
 
 typedef struct {
@@ -74,7 +80,8 @@ typedef struct {
     char hostname[64];
     long long uptime_sec;
     ts_cpu_metrics cpu;
-    ts_net_metrics net;
+    ts_net_metrics net;            /* LAN/bridge aggregate or the selected single iface */
+    ts_net_metrics wan;            /* independent WAN/default-route interface */
     ts_temp_metrics temp;                          /* first selected sensor (legacy JSON) */
     int ntemps;
     ts_temp_metrics temps[TS_MAX_SELECTED_TEMPS];

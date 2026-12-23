@@ -45,13 +45,15 @@ static void usage(void)
         "      --preview-raw FILE.png  save the 480x320 RGB565 frame after software rotation\n"
         "      --send              with --preview: send to the panel as well\n"
         "      --json              print the sampled metrics as JSON\n"
-        "      --iface NAME        override iface (auto or a listed name)\n"
+        "      --iface NAME        override iface (auto or a listed name; bridges sum members)\n"
+        "      --wan-iface NAME    independent WAN source: auto (IPv4 default route) or an iface\n"
         "      --temp-source IDS   override temp_source: auto or up to 6 comma-separated ids\n"
         "      --disk MOUNT        filesystem to show: auto or a mount from --list-disks\n"
-        "      --brightness N      backlight 0..100 percent (override)\n"
+        "      --brightness N      backlight percent 0..100 (0 dimmest, 100 brightest; override)\n"
         "      --interval SEC      refresh and sampling period in seconds (> 0, no upper cap)\n"
         "      --show-memory 0|1   toggle the memory usage card\n"
         "      --show-disk 0|1     toggle the disk usage card\n"
+        "      --show-wan 0|1      toggle the independent WAN throughput card (default 1)\n"
         "      --invert 0|1        invert panel scans (fixes upside-down output)\n"
         "      --mirror 0|1        mirror panel horizontally\n"
         "      --delta 0|1         send only changed rectangles after first frame (default 1)\n"
@@ -102,6 +104,16 @@ static void json_str(const char *s)
     putchar('"');
 }
 
+static void print_net_metrics(const char *name, const ts_net_metrics *n)
+{
+    printf("\"%s\":{\"iface\":", name);
+    json_str(n->iface);
+    printf(",\"present\":%d,\"rx_bps\":%.1f,\"tx_bps\":%.1f,\"link_mbps\":%d,\"up\":%d,\"aggregated\":%d,\"member_count\":%d,\"members\":",
+           n->present, n->rx_bps, n->tx_bps, n->link_mbps, n->up, n->aggregated, n->member_count);
+    json_str(n->members);
+    putchar('}');
+}
+
 static void print_json(const ts_snapshot *s, const ts_config *cfg, int vw, int vh)
 {
     printf("{\"hostname\":");
@@ -110,10 +122,11 @@ static void print_json(const ts_snapshot *s, const ts_config *cfg, int vw, int v
            s->uptime_sec, cfg->rotation, vw, vh, s->cpu.ncpu, s->cpu.shown, s->cpu.avg_usage);
     for (int i = 0; i < s->cpu.shown; i++)
         printf("%s{\"usage\":%.2f,\"freq_mhz\":%.1f}", i ? "," : "", s->cpu.usage[i], s->cpu.freq_mhz[i]);
-    printf("]},\"net\":{\"iface\":");
-    json_str(s->net.iface);
-    printf(",\"present\":%d,\"rx_bps\":%.1f,\"tx_bps\":%.1f,\"link_mbps\":%d,\"up\":%d},\"temp\":{\"valid\":%d,\"id\":",
-           s->net.present, s->net.rx_bps, s->net.tx_bps, s->net.link_mbps, s->net.up, s->temp.valid);
+    printf("]},");
+    print_net_metrics("net", &s->net);
+    putchar(',');
+    print_net_metrics("wan", &s->wan);
+    printf(",\"temp\":{\"valid\":%d,\"id\":", s->temp.valid);
     json_str(s->temp.id);
     printf(",\"short_label\":");
     json_str(s->temp.short_label);
@@ -403,6 +416,9 @@ int main(int argc, char **argv)
         } else if (!strcmp(name, "--iface")) {
             if (!strcmp(v, "auto")) strcpy(cfg.iface, "auto");
             else snprintf(cfg.iface, sizeof(cfg.iface), "%s", v);
+        } else if (!strcmp(name, "--wan-iface")) {
+            if (!strcmp(v, "auto")) strcpy(cfg.wan_iface, "auto");
+            else snprintf(cfg.wan_iface, sizeof(cfg.wan_iface), "%s", v);
         } else if (!strcmp(name, "--temp-source")) {
             if (!strcmp(v, "auto")) strcpy(cfg.temp_source, "auto");
             else snprintf(cfg.temp_source, sizeof(cfg.temp_source), "%s", v);
@@ -424,11 +440,13 @@ int main(int argc, char **argv)
             }
             cfg.interval = d;
         } else if (!strcmp(name, "--show-memory") || !strcmp(name, "--show-disk") ||
+                   !strcmp(name, "--show-wan") ||
                    !strcmp(name, "--invert") || !strcmp(name, "--mirror")) {
             if (parse_int_arg(name, v, &n) != 0) return 2;
             n = n ? 1 : 0;
             if (!strcmp(name, "--show-memory")) cfg.show_memory = n;
             else if (!strcmp(name, "--show-disk")) cfg.show_disk = n;
+            else if (!strcmp(name, "--show-wan")) cfg.show_wan = n;
             else if (!strcmp(name, "--invert")) cfg.invert = n;
             else cfg.mirror = n;
         } else if (!strcmp(name, "--delta")) {
@@ -558,8 +576,8 @@ int main(int argc, char **argv)
     }
 
     /* ---- demand-driven daemon: sampler and display are offset by T/2 ---- */
-    fprintf(stderr, "turing-screen: starting monitor loop (iface=%s temp=%s disk=%s rotation=%d interval=%.3fs)\n",
-            cfg.iface, cfg.temp_source, cfg.disk, cfg.rotation, cfg.interval);
+    fprintf(stderr, "turing-screen: starting monitor loop (iface=%s wan=%s/%s temp=%s disk=%s rotation=%d interval=%.3fs)\n",
+            cfg.iface, cfg.show_wan ? "on" : "off", cfg.wan_iface, cfg.temp_source, cfg.disk, cfg.rotation, cfg.interval);
     ts_monitor_sample(mon, &snap); /* rate baseline, not displayed */
     g_origin = ts_now();
 #ifdef _WIN32

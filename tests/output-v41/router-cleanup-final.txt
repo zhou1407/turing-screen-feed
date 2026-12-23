@@ -1,0 +1,13 @@
+backup_present
+preview_present
+stats_present
+pid=31905
+turing-screen 4.1.0
+6c5e15c718006b1397b81ad125f96791b3193fec93f5919a73ba5ddcc8637c55  /usr/bin/turing-screen
+bdc3a383710727d5d99b944c55f7ed4a302cd1e308ae1bc3bcf172bb9de35318  /www/luci-static/resources/view/turing-screen/control.js
+ea0491c31d681c9d8b87b2629d76d8db71aa3a3d8517c07d747228b21a83ca53  /etc/config/turing-screen
+/dev/ttyACM0
+VmRSS:	    5032 kB
+Threads:	2
+{"pid":31905,"interval_ms":1000.000,"offset_ms":500.000,"frames":231,"steady_samples":32,"avg_refresh_ms":229.975,"min_refresh_ms":157.982,"max_refresh_ms":310.588,"last_refresh_ms":290.283,"full_frames":1,"avg_full_refresh_ms":1768.865,"measured":1}
+

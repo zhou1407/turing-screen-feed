@@ -1,0 +1,70 @@
+====DATE====
+Tue Dec 22 18:34:31 CST 2026
+ 18:34:31 up 55 min,  load average: 0.95, 1.05, 0.93
+====NETWORK_UCI====
+network.loopback=interface
+network.loopback.device='lo'
+network.loopback.proto='static'
+network.loopback.ipaddr='127.0.0.1/8'
+network.globals=globals
+network.globals.dhcp_default_duid='0004a06edec375d4576a83aacf1feccfb60c'
+network.globals.ula_prefix='fd24:e018:424::/48'
+network.@device[0]=device
+network.@device[0].name='br-lan'
+network.@device[0].type='bridge'
+network.@device[0].ports='eth0' 'eth1' 'eth2'
+network.@device[1]=device
+network.@device[1].name='eth1'
+network.@device[1].macaddr='32:f2:80:57:1e:c5'
+network.@device[2]=device
+network.@device[2].name='eth2'
+network.@device[2].macaddr='32:f2:80:57:1e:c5'
+network.lan=interface
+network.lan.device='br-lan'
+network.lan.proto='static'
+network.lan.ip6assign='64'
+network.lan.ip6class='FM350v6'
+network.lan.ipaddr='192.168.2.1/24'
+network.@device[3]=device
+network.@device[3].name='eth0'
+network.@device[3].macaddr='32:f2:80:57:1e:c4'
+network.FM350=interface
+network.FM350.modem_config='4_1'
+network.FM350.proto='static'
+network.FM350.defaultroute='1'
+network.FM350.metric='11'
+network.FM350.ifname='eth3'
+network.FM350.device='eth3'
+network.FM350.ipaddr='10.128.14.104'
+network.FM350.netmask='255.255.255.0'
+network.FM350.gateway='10.128.14.1'
+network.FM350.peerdns='0'
+network.FM350.dns='58.240.57.33' '221.6.4.66'
+network.FM350v6=interface
+network.FM350v6.modem_config='4_1'
+network.FM350v6.proto='dhcpv6'
+network.FM350v6.ifname='@FM350'
+network.FM350v6.device='@FM350'
+network.FM350v6.metric='11'
+network.FM350v6.extendprefix='1'
+====DEFAULT_ROUTE====
+default via 10.128.14.1 dev eth3 proto static metric 11 
+default via 10.128.14.1 dev eth3 proto static metric 11 
+====UBUS_INTERFACES====
+{"interface":"FM350","up":true,"device":"eth3","l3_device":"eth3","proto":"static","ifname":null,"route":[{"target":"0.0.0.0","mask":0,"nexthop":"10.128.14.1","source":"0.0.0.0/0"}]}
+{"interface":"FM350v6","up":true,"device":"eth3","l3_device":"eth3","proto":"dhcpv6","ifname":null,"route":[{"target":"::","mask":0,"nexthop":"fe80::1","metric":13,"valid":62231,"source":"2408:893a:1140:5ad:200:11ff:fe12:1314/64"}]}
+{"interface":"lan","up":true,"device":"br-lan","l3_device":"br-lan","proto":"static","ifname":null,"route":[]}
+{"interface":"loopback","up":true,"device":"lo","l3_device":"lo","proto":"static","ifname":null,"route":[]}
+====NETDEV====
+WLAN-2.4G
+WLAN-5G
+br-lan
+eth0
+eth1
+eth2
+eth3
+lo
+====ADDR====
+lo               UNKNOWN        127.0.0.1/8 
+br-lan           UP             192.168.2.1/24 
+eth3             UNKNOWN        10.128.14.104/24 

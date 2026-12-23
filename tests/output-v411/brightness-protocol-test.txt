@@ -1,0 +1,28 @@
+percent= -10 -> raw a1=255 header=3F C0 00 00 00 6E
+percent=  -9 -> raw a1=255 header=3F C0 00 00 00 6E
+percent=  -8 -> raw a1=255 header=3F C0 00 00 00 6E
+percent=  -7 -> raw a1=255 header=3F C0 00 00 00 6E
+percent=  -6 -> raw a1=255 header=3F C0 00 00 00 6E
+percent=  -5 -> raw a1=255 header=3F C0 00 00 00 6E
+percent=  -4 -> raw a1=255 header=3F C0 00 00 00 6E
+percent=  -3 -> raw a1=255 header=3F C0 00 00 00 6E
+percent=  -2 -> raw a1=255 header=3F C0 00 00 00 6E
+percent=  -1 -> raw a1=255 header=3F C0 00 00 00 6E
+percent=   0 -> raw a1=255 header=3F C0 00 00 00 6E
+percent=   1 -> raw a1=252 header=3F 00 00 00 00 6E
+percent=  25 -> raw a1=191 header=2F C0 00 00 00 6E
+percent=  50 -> raw a1=127 header=1F C0 00 00 00 6E
+percent=  80 -> raw a1= 51 header=0C C0 00 00 00 6E
+percent=  99 -> raw a1=  3 header=00 C0 00 00 00 6E
+percent= 100 -> raw a1=  0 header=00 00 00 00 00 6E
+percent= 101 -> raw a1=  0 header=00 00 00 00 00 6E
+percent= 102 -> raw a1=  0 header=00 00 00 00 00 6E
+percent= 103 -> raw a1=  0 header=00 00 00 00 00 6E
+percent= 104 -> raw a1=  0 header=00 00 00 00 00 6E
+percent= 105 -> raw a1=  0 header=00 00 00 00 00 6E
+percent= 106 -> raw a1=  0 header=00 00 00 00 00 6E
+percent= 107 -> raw a1=  0 header=00 00 00 00 00 6E
+percent= 108 -> raw a1=  0 header=00 00 00 00 00 6E
+percent= 109 -> raw a1=  0 header=00 00 00 00 00 6E
+percent= 110 -> raw a1=  0 header=00 00 00 00 00 6E
+RESULT: 464 checks, 0 failures; 0% -> raw255 / 100% -> raw0; full 0..100 range and clamps covered.

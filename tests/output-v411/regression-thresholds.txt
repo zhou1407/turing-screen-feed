@@ -1,0 +1,42 @@
+PASS exact usage 0.0 -> green (RGB565 3693)
+PASS exact usage 1.0 -> green (RGB565 3693)
+PASS exact usage 39.0 -> green (RGB565 3693)
+PASS exact usage 39.4 -> green (RGB565 3693)
+PASS exact usage 39.9 -> green (RGB565 3693)
+PASS exact usage 39.6 -> green (RGB565 3693)
+PASS exact usage 40.0 -> amber (RGB565 fde4)
+PASS exact usage 40.0 -> amber (RGB565 fde4)
+PASS exact usage 50.0 -> amber (RGB565 fde4)
+PASS exact usage 79.0 -> amber (RGB565 fde4)
+PASS exact usage 79.4 -> amber (RGB565 fde4)
+PASS exact usage 79.9 -> amber (RGB565 fde4)
+PASS exact usage 79.6 -> amber (RGB565 fde4)
+PASS exact usage 80.0 -> red (RGB565 fb8e)
+PASS exact usage 80.0 -> red (RGB565 fb8e)
+PASS exact usage 99.0 -> red (RGB565 fb8e)
+PASS exact usage 99.9 -> red (RGB565 fb8e)
+PASS exact usage 100.0 -> red (RGB565 fb8e)
+PASS 39.6 displays as 40% but exact value stays green
+PASS 79.6 displays as 80% but exact value stays amber
+PASS lower threshold is inclusive at 40
+PASS upper threshold is inclusive at 80
+PASS palette: green 34d399 / amber fbbf24 / red f87171
+PASS 8-core layout: 4 columns x 2 rows, cell width 106px
+PASS 8-core CPU panel height leaves room for both rows
+PASS core 0 use 0: the single bar is green and fills 0/106 px from left
+PASS core 0: zero colored pixels below the single usage bar (no lower rail)
+PASS core 1 use 39: the single bar is green and fills 41/106 px from left
+PASS core 1: zero colored pixels below the single usage bar (no lower rail)
+PASS core 2 use 40: the single bar is amber and fills 42/106 px from left
+PASS core 2: zero colored pixels below the single usage bar (no lower rail)
+PASS core 3 use 79: the single bar is amber and fills 84/106 px from left
+PASS core 3: zero colored pixels below the single usage bar (no lower rail)
+PASS core 4 use 80: the single bar is red and fills 85/106 px from left
+PASS core 4: zero colored pixels below the single usage bar (no lower rail)
+PASS core 5 use 99: the single bar is red and fills 105/106 px from left
+PASS core 5: zero colored pixels below the single usage bar (no lower rail)
+PASS core 6 use 100: the single bar is red and fills 106/106 px from left
+PASS core 6: zero colored pixels below the single usage bar (no lower rail)
+PASS core 7 use 50: the single bar is amber and fills 53/106 px from left
+PASS core 7: zero colored pixels below the single usage bar (no lower rail)
+RESULT: ALL THRESHOLD AND RENDER CHECKS PASSED (0 failures)

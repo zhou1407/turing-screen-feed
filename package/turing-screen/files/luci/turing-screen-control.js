@@ -117,7 +117,7 @@ var CSS = [
 '.ts-btn-refresh:hover{border-color:#63d7e4;background:rgba(41,167,185,.24);color:#e9fcff}',
 '.ts-btn-refresh:disabled{opacity:.55;cursor:wait}',
 '.ts-btn-refresh:focus-visible,.ts-apply:focus-visible,.ts-reset:focus-visible,.ts-quick button:focus-visible,.ts-luci input:focus-visible,.ts-luci select:focus-visible,.ts-luci summary:focus-visible{outline:2px solid #22b8cb;outline-offset:2px}',
-'.ts-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}',
+'.ts-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}',
 '.ts-metric{padding:9px 10px;border-radius:10px;background:rgba(115,195,214,.075);border:1px solid rgba(143,215,227,.11);min-width:0}',
 '.ts-metric span{display:block;font:500 10px/1.4 "JetBrains Mono",Consolas,monospace;letter-spacing:.09em;text-transform:uppercase;color:#78b4c2;margin-bottom:4px}',
 '.ts-metric strong{display:block;font-size:14px;line-height:1.45;color:#e8f8fc;font-variant-numeric:tabular-nums;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:20px}',
@@ -211,6 +211,8 @@ return view.extend({
 		var rawTemp = sec.temp_source == null ? 'auto' : Array.isArray(sec.temp_source) ? sec.temp_source.join(',') : String(sec.temp_source);
 		var selectedTemps = rawTemp == 'auto' || !rawTemp ? [] : rawTemp.split(',').map(function(s) { return s.trim(); }).filter(function(s) { return s && s != 'auto'; });
 		var selectedIface = String(val('iface', 'auto'));
+		var selectedWanIface = String(val('wan_iface', 'auto'));
+		var selectedShowWan = bool(val('show_wan', '1'), true);
 		var selectedPort = String(val('port', 'auto'));
 		var selectedDisk = String(val('disk', 'auto'));
 		var selectedRotation = String(parseInt(val('rotation', '0'), 10) || 0);
@@ -238,6 +240,13 @@ return view.extend({
 		if (selectedIface != 'auto' && !ifaceInfo.list.some(function(n) { return n.name == selectedIface; }))
 			ifaceOpts.push(E('option', { value: selectedIface }, selectedIface + '  ·  当前已配置（本次未枚举到）'));
 
+		var wanOpts = [E('option', { value: 'auto' }, '自动选择（最低跃点 IPv4 默认路由）')];
+		ifaceInfo.list.forEach(function(n) {
+			wanOpts.push(E('option', { value: n.name }, n.name + '  ·  ' + n.state + '  ·  ' + n.link));
+		});
+		if (selectedWanIface != 'auto' && !ifaceInfo.list.some(function(n) { return n.name == selectedWanIface; }))
+			wanOpts.push(E('option', { value: selectedWanIface }, selectedWanIface + '  ·  当前已配置（本次未枚举到）'));
+
 		var portOpts = [E('option', { value: 'auto' }, '自动识别 Turing 屏（1a86:5722）')];
 		if (selectedPort != 'auto' && !(initialStatus.usb || []).some(function(u) { return '/dev/' + u == selectedPort; }))
 			portOpts.push(E('option', { value: selectedPort }, selectedPort + '  ·  当前已配置'));
@@ -262,7 +271,7 @@ return view.extend({
 					E('option', { value: '270' }, '270° · 逆时针安装，竖屏布局（320×480）')
 				]), '按屏幕实际安装方向选择。90°/270° 使用单独设计的竖屏排版，并自动把原始 480×320 面板帧软件旋转；180° 保持横向内容布局，只把整帧倒转。下方预览为装好后正看的逻辑界面。'),
 				E('div', { 'class': 'ts-two' }, [
-					field(['亮度 ', E('output', { 'id': 'ts-brightness-out', for: 'ts-brightness' }, '')], E('input', { id: 'ts-brightness', type: 'range', min: '0', max: '100', step: '1' })),
+					field(['屏幕亮度（0% 最暗 → 100% 最亮）', E('output', { 'id': 'ts-brightness-out', for: 'ts-brightness' }, '')], E('input', { id: 'ts-brightness', type: 'range', min: '0', max: '100', step: '1' }), '数值越高屏幕越亮：0% 为最低亮度，100% 为最高亮度。驱动会按面板的亮度极性换算原始寄存器值；保存应用后立即按设置值重新初始化亮度。'),
 					field('刷新间隔（秒）', E('input', { id: 'ts-interval', type: 'number', min: '0.001', step: '0.001', inputmode: 'decimal' }), E('span', {}, [E('span', { 'class': 'ts-presets' }, presetBtns), E('span', { id: 'ts-refresh-note', style: 'display:block;margin-top:4px' }, '正在读取实测刷新耗时…')]))
 				]),
 				E('p', { 'class': 'ts-hint', style: 'margin-top:-4px' }, '下限会按本机最近实测的稳态平均帧耗时（渲染 + 发送）自动更新，不再是固定最小间隔。采样在周期半程、送屏在整周期，互不占用同一时段；来不及的周期会跳过而不积压。整屏模式下按整屏平均耗时限制，关闭增量刷新前请留意。')
@@ -271,13 +280,15 @@ return view.extend({
 				E('legend', { 'class': 'ts-legend' }, '信息卡片与磁盘'),
 				E('div', { 'class': 'ts-switches' }, [
 					E('label', { 'class': 'ts-switch' }, [E('input', { id: 'ts-show-memory', type: 'checkbox' }), E('span', {}, '显示内存信息')]),
-					E('label', { 'class': 'ts-switch' }, [E('input', { id: 'ts-show-disk', type: 'checkbox' }), E('span', {}, '显示磁盘空间卡片与使用率柱条')])
+					E('label', { 'class': 'ts-switch' }, [E('input', { id: 'ts-show-disk', type: 'checkbox' }), E('span', {}, '显示磁盘空间卡片与使用率柱条')]),
+					E('label', { 'class': 'ts-switch' }, [E('input', { id: 'ts-show-wan', type: 'checkbox' }), E('span', {}, '显示独立的 WAN 速度卡')])
 				]),
 				field('磁盘 / 文件系统', E('select', { id: 'ts-disk' }, diskOpts), '仅枚举可写文件系统并跳过只读、tmpfs 等伪文件系统；默认优先 /overlay，再按类型与挂载点评分。可显示挂载点、容量、已用/总量与 25/50/75% 刻度的柱条。')
 			]),
 			E('fieldset', { 'class': 'ts-group' }, [
 				E('legend', { 'class': 'ts-legend' }, '网口与温度来源'),
-				field('监控网口', E('select', { id: 'ts-iface' }, ifaceOpts), '数值为所选接口的实时收发速率；链路速率由网卡驱动报告，无线可能为 unknown。'),
+				field('监控网口（LAN / 主汇总）', E('select', { id: 'ts-iface' }, ifaceOpts), '若所选是 Linux bridge（如 br-lan），会把 /sys/class/net/<接口>/brif 下当前全部成员端口的收发字节增量相加，WiFi 与以太网成员都计入；非桥接口（如 eth0）只用自己的计数，不会重复累加。链路速率来自所选主接口，无线可能为 unknown。'),
+				field('独立 WAN 网口（第二张速度卡）', E('select', { id: 'ts-wan-iface' }, wanOpts), 'auto 跟随最低跃点的 IPv4 默认路由（H69K 为承载 FM350 的 eth3），也可以在枚举结果中固定某一个口。WAN 使用该接口自己的计数，不包含 LAN 桥成员，也不受上面 LAN 网口选择影响；两块速率卡并排显示，可关闭 WAN 卡。'),
 				E('div', { 'class': 'ts-field' }, [
 					E('span', { 'class': 'ts-label' }, '温度来源（可同时显示多个）'),
 					E('div', { 'class': 'ts-sensor-box' }, [
@@ -334,8 +345,11 @@ return view.extend({
 			E('div', { 'class': 'ts-metrics' }, [
 				E('div', { 'class': 'ts-metric' }, [E('span', {}, 'CPU AVG'), E('strong', { id: 'ts-m-cpu' }, '—')]),
 				E('div', { 'class': 'ts-metric' }, [E('span', {}, 'MEMORY'), E('strong', { id: 'ts-m-mem' }, '—')]),
-				E('div', { 'class': 'ts-metric' }, [E('span', {}, 'NET RX'), E('strong', { id: 'ts-m-rx' }, '—')]),
-				E('div', { 'class': 'ts-metric' }, [E('span', {}, 'NET TX'), E('strong', { id: 'ts-m-tx' }, '—')]),
+				E('div', { 'class': 'ts-metric' }, [E('span', {}, 'LAN RX'), E('strong', { id: 'ts-m-rx' }, '—')]),
+				E('div', { 'class': 'ts-metric' }, [E('span', {}, 'LAN TX'), E('strong', { id: 'ts-m-tx' }, '—')]),
+				E('div', { 'class': 'ts-metric' }, [E('span', {}, 'WAN RX'), E('strong', { id: 'ts-m-wanrx' }, '—')]),
+				E('div', { 'class': 'ts-metric' }, [E('span', {}, 'WAN TX'), E('strong', { id: 'ts-m-wantx' }, '—')]),
+				E('div', { 'class': 'ts-sensor-line' }, [E('span', {}, 'LAN COUNTERS'), E('strong', { id: 'ts-m-lan' }, '—')]),
 				E('div', { 'class': 'ts-sensor-line' }, [E('span', {}, 'TEMPERATURES'), E('strong', { id: 'ts-m-temps' }, '—')]),
 				E('div', { 'class': 'ts-sensor-line' }, [E('span', {}, 'STORAGE'), E('strong', { id: 'ts-m-disk' }, '—')])
 			])
@@ -360,12 +374,14 @@ return view.extend({
 		q('ts-interval').value = String(val('interval', '2'));
 		setChecked('ts-show-memory', bool(val('show_memory', '1'), true));
 		setChecked('ts-show-disk', bool(val('show_disk', '1'), true));
+		setChecked('ts-show-wan', selectedShowWan);
 		setChecked('ts-invert', bool(val('invert', '0'), false));
 		setChecked('ts-mirror', bool(val('mirror', '0'), false));
 		q('ts-rotation').value = selectedRotation;
 		setChecked('ts-delta', bool(val('delta', '1'), true));
 		q('ts-disk').value = selectedDisk;
 		q('ts-iface').value = selectedIface;
+		q('ts-wan-iface').value = selectedWanIface;
 		q('ts-port').value = selectedPort;
 		q('ts-temp-auto').checked = selectedTemps.length === 0;
 		var boxes = Array.prototype.slice.call(root.querySelectorAll('input[data-temp-id]'));
@@ -446,6 +462,7 @@ return view.extend({
 
 		var previewUrl = null, previewBusy = false;
 		function paintPreview(j) {
+			var wan = j.wan || {};
 			var temperature = (j.temps || []).length ? j.temps.map(function(t) { return shortTempName(t) + ' ' + Number(t.temp_c).toFixed(1) + '°C'; }).join('  /  ') : ((j.temp && j.temp.valid) ? j.temp.temp_c.toFixed(1) + '°C' : '—');
 			q('ts-m-cpu').textContent = Number(j.cpu.avg_usage).toFixed(1) + '%';
 			q('ts-m-mem').textContent = Number(j.mem.used_pct).toFixed(1) + '%';
@@ -460,9 +477,16 @@ return view.extend({
 			q('ts-rotation-badge').textContent = String(rot).padStart(3, '0') + '° · ' + vw + '×' + vh;
 			q('ts-rotation-badge').title = rot === 180 ? '安装倒置：原始 480×320 帧旋转 180°' : (vh > vw ? '原生竖屏排版；原始 480×320 面板帧软件旋转 ' + rot + '°' : '正常横向排版');
 			q('ts-preview-img').alt = '图灵屏实时画面预览（' + vw + '×' + vh + '，旋转 ' + rot + '°）';
-			q('ts-preview-meta').textContent = '实际采样 ' + j.cpu.shown + ' 核 · ' + j.net.iface + ' · ' + (dk.valid ? dk.mount : '磁盘 —') + ' · ' + new Date().toLocaleTimeString();
-			q('ts-m-rx').title = j.net.iface + ' RX ' + fmtRate(j.net.rx_bps);
-			q('ts-m-tx').title = j.net.iface + ' TX ' + fmtRate(j.net.tx_bps);
+			q('ts-preview-meta').textContent = '实际采样 ' + j.cpu.shown + ' 核 · LAN ' + j.net.iface + ' · WAN ' + (wan.iface || '—') + ' · ' + (dk.valid ? dk.mount : '磁盘 —') + ' · ' + new Date().toLocaleTimeString();
+			q('ts-m-wanrx').textContent = wan.iface ? fmtRate(wan.rx_bps) : '—';
+			q('ts-m-wantx').textContent = wan.iface ? fmtRate(wan.tx_bps) : '—';
+			q('ts-m-wanrx').title = wan.iface ? (wan.iface + ' 独立 WAN RX ' + fmtRate(wan.rx_bps)) : 'WAN 卡已关闭，或未找到可用的默认路由接口';
+			q('ts-m-wantx').title = wan.iface ? (wan.iface + ' 独立 WAN TX ' + fmtRate(wan.tx_bps)) : 'WAN 卡已关闭，或未找到可用的默认路由接口';
+			var members = String(j.net.members || '').split(',').filter(Boolean);
+			q('ts-m-lan').textContent = j.net.aggregated ? (j.net.iface + ' 汇总 ' + j.net.member_count + ' 个成员：' + members.join(' / ')) : (j.net.iface + ' 单接口计数（非桥接汇总）');
+			q('ts-m-lan').title = j.net.aggregated ? '逐成员读取 rx_bytes/tx_bytes 增量并求和；成员集合变化时重建基线' : '直接读取该接口自己的 rx_bytes/tx_bytes';
+			q('ts-m-rx').title = j.net.iface + (j.net.aggregated ? '（' + j.net.member_count + ' 个桥成员汇总）' : '（单接口）') + ' RX ' + fmtRate(j.net.rx_bps);
+			q('ts-m-tx').title = j.net.iface + (j.net.aggregated ? '（' + j.net.member_count + ' 个桥成员汇总）' : '（单接口）') + ' TX ' + fmtRate(j.net.tx_bps);
 		}
 		function refreshPreview(silent) {
 			if (previewBusy) return Promise.resolve();
@@ -501,6 +525,8 @@ return view.extend({
 				brightness: String(brightness),
 				interval: String(Math.round(interval * 1000) / 1000),
 				iface: q('ts-iface').value || 'auto',
+				wan_iface: q('ts-wan-iface').value || 'auto',
+				show_wan: q('ts-show-wan').checked ? '1' : '0',
 				temp_source: temps.length ? temps.join(',') : 'auto',
 				show_memory: q('ts-show-memory').checked ? '1' : '0',
 				show_disk: q('ts-show-disk').checked ? '1' : '0',

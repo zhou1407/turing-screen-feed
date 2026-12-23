@@ -1,0 +1,3 @@
+turing-screen: loaded config turing-screen/tests/output-v41/legacy-v4.config
+turing-screen: WAN counter source wan
+turing-screen: preview written to turing-screen/tests/output-v41/legacy-v4-config.png (480x320 logical, rotation=0 deg)

@@ -1,0 +1,3 @@
+turing-screen: WAN interface 'not-a-real-iface' not found, falling back to default route
+turing-screen: WAN counter source wan
+turing-screen: preview written to C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v41\missing-wan-explicit.png (480x320 logical, rotation=0 deg)

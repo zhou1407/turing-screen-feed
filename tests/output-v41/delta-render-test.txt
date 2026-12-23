@@ -1,0 +1,9 @@
+﻿random property checks: 300 rounds, worst rects=140 worst pixels=49920
+--- realistic 480x320 rendered frames: 4 cores, 6 temps, disk ---
+same frame                   rects=   0 pixels=     0 bytes=      0 (0.00% payload; full=307200) est_send=0.000s
+clock tick only              rects=   1 pixels=   384 bytes=    774 (0.25% payload; full=307200) est_send=0.004s
+steady 2s update             rects=  29 pixels= 14720 bytes=  29614 (9.58% payload; full=307200) est_send=0.145s
+uptime+clock+rates change    rects=  32 pixels= 15744 bytes=  31680 (10.25% payload; full=307200) est_send=0.155s
+load state color transitions rects=   5 pixels=  4608 bytes=   9246 (3.00% payload; full=307200) est_send=0.045s
+steady reduction: raw pixels 6.2% of full, rect count 29
+DELTA TEST PASSED: all checks OK

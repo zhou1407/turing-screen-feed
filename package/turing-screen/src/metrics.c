@@ -172,6 +172,200 @@ static int scan_ifaces(const char *root, iface_entry_t *arr, int max)
     return n;
 }
 
+/* A Linux bridge master may count only CPU-handled traffic on accelerated
+ * routers. For a selected bridge, sum its member port counters instead. */
+typedef struct {
+    char iface[32];
+    int bridge;
+    char members[TS_MAX_NET_MEMBERS][32];
+    int nprev;
+    int have_prev;
+    long long prev_rx[TS_MAX_NET_MEMBERS];
+    long long prev_tx[TS_MAX_NET_MEMBERS];
+} net_tracker_t;
+
+static int has_bridge_dir(const char *root, const char *iface)
+{
+    char rel[256], path[TS_PATHBUF];
+    snprintf(rel, sizeof(rel), "sys/class/net/%s/brif", iface);
+    if (ts_join_path(root, rel, path, sizeof(path)) != 0)
+        return 0;
+    DIR *d = opendir(path);
+    if (!d)
+        return 0;
+    closedir(d);
+    return 1;
+}
+
+static int scan_bridge_members(const char *root, const char *bridge,
+                               char names[][32], int max)
+{
+    char rel[256], path[TS_PATHBUF];
+    snprintf(rel, sizeof(rel), "sys/class/net/%s/brif", bridge);
+    if (ts_join_path(root, rel, path, sizeof(path)) != 0)
+        return 0;
+    DIR *d = opendir(path);
+    if (!d)
+        return 0;
+    int n = 0;
+    struct dirent *de;
+    while ((de = readdir(d)) != NULL && n < max) {
+        if (de->d_name[0] == '.' || strlen(de->d_name) >= 32)
+            continue;
+        snprintf(names[n], 32, "%s", de->d_name);
+        n++;
+    }
+    closedir(d);
+    /* readdir order is not stable: sort so saved baselines match slots. */
+    for (int i = 1; i < n; i++) {
+        char x[32]; snprintf(x, sizeof(x), "%s", names[i]);
+        int j = i - 1;
+        while (j >= 0 && strcmp(names[j], x) > 0) {
+            memcpy(names[j + 1], names[j], 32);
+            j--;
+        }
+        memcpy(names[j + 1], x, 32);
+    }
+    return n;
+}
+
+static int iface_named(iface_entry_t *arr, int n, const char *name)
+{
+    for (int i = 0; i < n; i++)
+        if (!strcmp(arr[i].name, name))
+            return 1;
+    return 0;
+}
+
+/* Read /proc/net/route (IPv4). Pick the lowest-metric default route device. */
+static int default_route_iface(const char *root, char *out, size_t outsz)
+{
+    char path[TS_PATHBUF];
+    if (ts_join_path(root, "proc/net/route", path, sizeof(path)) != 0)
+        return -1;
+    FILE *f = fopen(path, "r");
+    if (!f)
+        return -1;
+    char line[512], best[32] = "";
+    unsigned long best_metric = (unsigned long)-1;
+    if (!fgets(line, sizeof(line), f)) { fclose(f); return -1; }
+    while (fgets(line, sizeof(line), f)) {
+        char name[32];
+        unsigned long dst, gw, flags, ref, use, metric, mask;
+        if (sscanf(line, "%31s %lx %lx %lx %lx %lx %lx %lx", name, &dst, &gw,
+                   &flags, &ref, &use, &metric, &mask) != 8)
+            continue;
+        if (dst != 0 || mask != 0 || !(flags & 1) || !strcmp(name, "lo"))
+            continue;
+        if (!best[0] || metric < best_metric) {
+            snprintf(best, sizeof(best), "%s", name);
+            best_metric = metric;
+        }
+    }
+    fclose(f);
+    if (!best[0])
+        return -1;
+    snprintf(out, outsz, "%s", best);
+    return 0;
+}
+
+static void net_tracker_init(net_tracker_t *t, const char *root, const char *iface)
+{
+    memset(t, 0, sizeof(*t));
+    if (!iface || !iface[0])
+        return;
+    snprintf(t->iface, sizeof(t->iface), "%s", iface);
+    t->bridge = has_bridge_dir(root, t->iface);
+}
+
+/* Read one tracker and produce its metric object. A bridge sums every current
+ * member's deltas; membership changes reset the baseline to avoid a false spike. */
+static void sample_net_tracker(net_tracker_t *t, const char *root,
+                               ts_net_metrics *out, double dt)
+{
+    memset(out, 0, sizeof(*out));
+    out->link_mbps = -1;
+    out->up = -1;
+    if (!t->iface[0])
+        return;
+    snprintf(out->iface, sizeof(out->iface), "%s", t->iface);
+
+    char names[TS_MAX_NET_MEMBERS][32];
+    int n = 0;
+    if (t->bridge) {
+        n = scan_bridge_members(root, t->iface, names, TS_MAX_NET_MEMBERS);
+        if (n <= 0) { t->have_prev = 0; t->nprev = 0; return; }
+    } else {
+        n = 1;
+        snprintf(names[0], 32, "%s", t->iface);
+    }
+    int same = n == t->nprev;
+    for (int i = 0; same && i < n; i++)
+        if (strcmp(names[i], t->members[i]) != 0)
+            same = 0;
+    if (!same) {
+        t->nprev = n;
+        t->have_prev = 0;
+        for (int i = 0; i < n; i++)
+            memcpy(t->members[i], names[i], 32);
+    }
+    long long rxv[TS_MAX_NET_MEMBERS], txv[TS_MAX_NET_MEMBERS];
+    for (int i = 0; i < n; i++) {
+        char rel[320];
+        snprintf(rel, sizeof(rel), "sys/class/net/%s/statistics/rx_bytes", names[i]);
+        rxv[i] = ts_read_ll(root, rel, LLONG_MIN);
+        snprintf(rel, sizeof(rel), "sys/class/net/%s/statistics/tx_bytes", names[i]);
+        txv[i] = ts_read_ll(root, rel, LLONG_MIN);
+        if (rxv[i] == LLONG_MIN || txv[i] == LLONG_MIN) {
+            t->have_prev = 0;
+            t->nprev = 0;
+            return;
+        }
+    }
+    out->present = 1;
+    out->aggregated = t->bridge;
+    out->member_count = n;
+    size_t used = 0;
+    for (int i = 0; i < n && used < sizeof(out->members); i++) {
+        int w = snprintf(out->members + used, sizeof(out->members) - used, "%s%s",
+                         i ? "," : "", names[i]);
+        if (w > 0) used += (size_t)w;
+    }
+
+    char rel[256], buf[64];
+    snprintf(rel, sizeof(rel), "sys/class/net/%s/speed", t->iface);
+    long long sp = ts_read_ll(root, rel, -1);
+    out->link_mbps = (sp > 0 && sp < 1000000) ? (int)sp : -1;
+    snprintf(rel, sizeof(rel), "sys/class/net/%s/operstate", t->iface);
+    if (ts_read_file(root, rel, buf, sizeof(buf)) == 0) {
+        char *s = ts_trim(buf);
+        if (!strcmp(s, "up"))
+            out->up = 1;
+        else if (!strcmp(s, "unknown") || !s[0]) {
+            snprintf(rel, sizeof(rel), "sys/class/net/%s/carrier", t->iface);
+            long long carrier = ts_read_ll(root, rel, -1);
+            out->up = carrier == 1 ? 1 : -1;
+        } else
+            out->up = 0;
+    }
+
+    if (t->have_prev && dt > 0.0001) {
+        double rxsum = 0, txsum = 0;
+        for (int i = 0; i < n; i++) {
+            if (rxv[i] >= t->prev_rx[i]) rxsum += (double)(rxv[i] - t->prev_rx[i]);
+            if (txv[i] >= t->prev_tx[i]) txsum += (double)(txv[i] - t->prev_tx[i]);
+        }
+        out->rx_bps = rxsum / dt;
+        out->tx_bps = txsum / dt;
+    }
+    for (int i = 0; i < n; i++) {
+        t->prev_rx[i] = rxv[i];
+        t->prev_tx[i] = txv[i];
+    }
+    t->have_prev = 1;
+}
+
+
 static int iface_score(const iface_entry_t *e)
 {
     int s = strcmp(e->oper, "up") == 0 ? 100 : 0;
@@ -519,13 +713,11 @@ void ts_list_temps(const char *root)
 struct ts_monitor {
     ts_config cfg;
     char root[768];
-    char iface[32];
+    net_tracker_t net_lan, net_wan;
     temp_entry_t temps[TS_MAX_SELECTED_TEMPS];
     int temp_n;
     cpu_prev_t cpu_prev[TS_MAX_CORES];
     int cpu_known;
-    long long net_prev_rx, net_prev_tx;
-    int net_have_prev;
     char disk_mount[128];
     int have_disk;
     double clk_tck;
@@ -630,47 +822,9 @@ static void sample_cpu(ts_monitor *m, ts_snapshot *out)
 
 static void sample_net(ts_monitor *m, ts_snapshot *out, double dt)
 {
-    snprintf(out->net.iface, sizeof(out->net.iface), "%s", m->iface);
-    out->net.link_mbps = -1;
-    out->net.up = -1;
-    if (!m->iface[0])
-        return;
-
-    char rel[256], buf[64];
-    snprintf(rel, sizeof(rel), "sys/class/net/%s/statistics/rx_bytes", m->iface);
-    long long rx = ts_read_ll(m->root, rel, LLONG_MIN);
-    snprintf(rel, sizeof(rel), "sys/class/net/%s/statistics/tx_bytes", m->iface);
-    long long tx = ts_read_ll(m->root, rel, LLONG_MIN);
-    if (rx == LLONG_MIN || tx == LLONG_MIN)
-        return;
-    out->net.present = 1;
-
-    snprintf(rel, sizeof(rel), "sys/class/net/%s/speed", m->iface);
-    long long sp = ts_read_ll(m->root, rel, -1);
-    out->net.link_mbps = (sp > 0 && sp < 1000000) ? (int)sp : -1;
-
-    snprintf(rel, sizeof(rel), "sys/class/net/%s/operstate", m->iface);
-    if (ts_read_file(m->root, rel, buf, sizeof(buf)) == 0) {
-        char *s = ts_trim(buf);
-        if (!strcmp(s, "up"))
-            out->net.up = 1;
-        else if (!strcmp(s, "unknown") || !s[0])
-            out->net.up = -1;
-        else
-            out->net.up = 0;
-    }
-
-    if (m->net_have_prev && dt > 0.0001) {
-        if (rx < m->net_prev_rx)
-            m->net_prev_rx = rx;
-        if (tx < m->net_prev_tx)
-            m->net_prev_tx = tx;
-        out->net.rx_bps = (double)(rx - m->net_prev_rx) / dt;
-        out->net.tx_bps = (double)(tx - m->net_prev_tx) / dt;
-    }
-    m->net_prev_rx = rx;
-    m->net_prev_tx = tx;
-    m->net_have_prev = 1;
+    sample_net_tracker(&m->net_lan, m->root, &out->net, dt);
+    if (m->cfg.show_wan)
+        sample_net_tracker(&m->net_wan, m->root, &out->wan, dt);
 }
 
 static void sample_temp(ts_monitor *m, ts_snapshot *out)
@@ -951,25 +1105,45 @@ ts_monitor *ts_monitor_create(const ts_config *cfg, const char *root)
         m->root[0] = '\0';
     m->clk_tck = get_clk_tck();
 
-    /* ---- network interface selection ---- */
+    /* ---- static LAN selection: a bridge gets its members summed at sample ---- */
     iface_entry_t ifaces[64];
     int nif = scan_ifaces(m->root, ifaces, 64);
-    if (strcmp(cfg->iface, "auto") != 0 && cfg->iface[0]) {
-        int found = 0;
-        for (int i = 0; i < nif; i++)
-            if (!strcmp(ifaces[i].name, cfg->iface))
-                found = 1;
-        if (found)
-            snprintf(m->iface, sizeof(m->iface), "%s", cfg->iface);
+    char lan_choice[32] = "";
+    if (cfg->iface[0] && strcmp(cfg->iface, "auto")) {
+        if (iface_named(ifaces, nif, cfg->iface))
+            snprintf(lan_choice, sizeof(lan_choice), "%s", cfg->iface);
         else
             fprintf(stderr, "turing-screen: interface '%s' not found, falling back to auto\n", cfg->iface);
     }
-    if (!m->iface[0]) {
+    if (!lan_choice[0]) {
         int bi = auto_iface_index(ifaces, nif);
         if (bi >= 0)
-            snprintf(m->iface, sizeof(m->iface), "%s", ifaces[bi].name);
+            snprintf(lan_choice, sizeof(lan_choice), "%s", ifaces[bi].name);
         else
             fprintf(stderr, "turing-screen: no usable network interface found\n");
+    }
+    net_tracker_init(&m->net_lan, m->root, lan_choice);
+
+    /* ---- independent WAN: explicit wan_iface, else lowest-metric IPv4 default route ---- */
+    if (cfg->show_wan) {
+        char wan_choice[32] = "", route[32] = "";
+        if (cfg->wan_iface[0] && strcmp(cfg->wan_iface, "auto")) {
+            if (iface_named(ifaces, nif, cfg->wan_iface))
+                snprintf(wan_choice, sizeof(wan_choice), "%s", cfg->wan_iface);
+            else
+                fprintf(stderr, "turing-screen: WAN interface '%s' not found, falling back to default route\n", cfg->wan_iface);
+        }
+        if (!wan_choice[0] && default_route_iface(m->root, route, sizeof(route)) == 0 &&
+            iface_named(ifaces, nif, route))
+            snprintf(wan_choice, sizeof(wan_choice), "%s", route);
+        if (!wan_choice[0] && iface_named(ifaces, nif, "wan"))
+            snprintf(wan_choice, sizeof(wan_choice), "wan");
+        if (wan_choice[0]) {
+            net_tracker_init(&m->net_wan, m->root, wan_choice);
+            fprintf(stderr, "turing-screen: WAN counter source %s\n", wan_choice);
+        } else {
+            fprintf(stderr, "turing-screen: no default-route or named WAN interface found; WAN card hidden\n");
+        }
     }
 
     /* ---- temperature source selection: ordered multi-select ---- */
@@ -1083,6 +1257,7 @@ void ts_monitor_sample(ts_monitor *m, ts_snapshot *out)
 
     sample_cpu(m, out);
     sample_net(m, out, dt);
+    /* LAN first: an explicit WAN may name the same interface; both get valid baselines. */
     sample_temp(m, out);
     sample_mem(m, out);
     sample_disk(m, out);

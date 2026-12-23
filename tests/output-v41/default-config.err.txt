@@ -1,0 +1,3 @@
+turing-screen: loaded config C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\openwrt\package\turing-screen\files\turing-screen.config
+turing-screen: WAN counter source wan
+turing-screen: preview written to C:\Users\LYC-SERVER\Documents\deepseek-harness\default-workspace\turing-screen\tests\output-v41\default-config.png (480x320 logical, rotation=0 deg)

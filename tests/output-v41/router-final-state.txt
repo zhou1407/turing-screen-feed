@@ -1,0 +1,31 @@
+{"running":1,"enabled":1,"pid":31905,"device":"ttyACM0","version":"turing-screen 4.1.0","usb":["ttyACM0"],"refresh":{"pid":31905,"interval_ms":1000.000,"offset_ms":500.000,"frames":17,"steady_samples":16,"avg_refresh_ms":205.224,"min_refresh_ms":158.222,"max_refresh_ms":290.256,"last_refresh_ms":189.119,"full_frames":1,"avg_full_refresh_ms":1768.865,"measured":1}}
+--- uci ---
+turing-screen.main=turing-screen
+turing-screen.main.enabled='1'
+turing-screen.main.port='auto'
+turing-screen.main.iface='br-lan'
+turing-screen.main.temp_source='hwmon0/temp1_input,hwmon1/temp1_input,hwmon3/temp1_input,hwmon4/temp1_input,thermal_zone0,thermal_zone1'
+turing-screen.main.brightness='80'
+turing-screen.main.interval='1'
+turing-screen.main.show_memory='1'
+turing-screen.main.invert='0'
+turing-screen.main.mirror='0'
+turing-screen.main.delta='1'
+turing-screen.main.show_disk='1'
+turing-screen.main.disk='auto'
+turing-screen.main.rotation='90'
+turing-screen.main.wan_iface='auto'
+turing-screen.main.show_wan='1'
+--- proc ---
+pid=31905
+VmRSS:	    5036 kB
+Threads:	2
+/dev/ttyACM0
+--- stats ---
+{"pid":31905,"interval_ms":1000.000,"offset_ms":500.000,"frames":17,"steady_samples":16,"avg_refresh_ms":205.224,"min_refresh_ms":158.222,"max_refresh_ms":290.256,"last_refresh_ms":189.119,"full_frames":1,"avg_full_refresh_ms":1768.865,"measured":1}
+
+--- last logs ---
+Tue Dec 22 18:55:18 2026 daemon.err turing-screen[31905]: turing-screen: loaded config /etc/config/turing-screen
+Tue Dec 22 18:55:18 2026 daemon.err turing-screen[31905]: turing-screen: WAN counter source eth3
+Tue Dec 22 18:55:18 2026 daemon.err turing-screen[31905]: turing-screen: starting monitor loop (iface=br-lan wan=on/auto temp=hwmon0/temp1_input,hwmon1/temp1_input,hwmon3/temp1_input,hwmon4/temp1_input,thermal_zone0,thermal_zone1 disk=auto rotation=90 interval=1.000s)
+Tue Dec 22 18:55:19 2026 daemon.err turing-screen[31905]: turing-screen: panel ready on /dev/ttyACM0 (480x320, invert=0, mirror=0, brightness=80%)

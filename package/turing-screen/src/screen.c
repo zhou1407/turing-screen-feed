@@ -399,6 +399,29 @@ static int write_raw(ts_screen *s, const uint8_t *p, size_t len)
 #endif
 }
 
+/* Application brightness: 0% = dimmest, 100% = brightest.
+ *
+ * The controller takes a raw 0..255 field in opcode 110 header a1. A direct
+ * percent-to-raw mapping (the v4.1.0 behavior) was observed on a real H69K
+ * to be reversed: setting 0% lit the panel brightly and 100% made it dark.
+ * Keep the public/UCI value intuitive by complementing the rounded raw value
+ * on the wire: percent 0 -> raw 255 (dimmest), percent 100 -> raw 0 (brightest).
+ * Only opcode 110's a1 changes; opcodes 122/121 and the frame path are untouched. */
+static unsigned brightness_wire_raw(int brightness_percent)
+{
+    if (brightness_percent < 0)
+        brightness_percent = 0;
+    if (brightness_percent > 100)
+        brightness_percent = 100;
+    unsigned direct = (unsigned)((brightness_percent * 255 + 50) / 100);
+    return 255u - direct;
+}
+
+static void brightness_wire_command(uint8_t header[6], int brightness_percent)
+{
+    pack_header(header, 110, brightness_wire_raw(brightness_percent), 0, 0, 0);
+}
+
 /* Send mirror command, orientation/size command, wait 500 ms, then brightness. */
 int ts_screen_init(ts_screen *s, int invert, int mirror, int brightness_percent)
 {
@@ -422,16 +445,10 @@ int ts_screen_init(ts_screen *s, int invert, int mirror, int brightness_percent)
         return -1;
     ts_sleep_ms(500);
 
-    if (brightness_percent < 0)
-        brightness_percent = 0;
-    if (brightness_percent > 100)
-        brightness_percent = 100;
     /* Vendor brightness path: controller.됋(value) -> ꪨ(110, value, 0, 0, 0),
-     * i.e. opcode 110 with the raw 0..255 level in header field a1.
-     * Vendor UI: TrackBar BlkBar -> controller.됋(blkValue). */
-    int raw = (brightness_percent * 255 + 50) / 100;
-    memset(buf, 0, sizeof(buf));
-    pack_header(buf, 110, (unsigned)raw, 0, 0, 0);
+     * i.e. opcode 110 with the raw 0..255 field in header a1. Its electrical
+     * brightness response is inverted; see brightness_wire_raw() above. */
+    brightness_wire_command(buf, brightness_percent);
     if (write_raw(s, buf, 6) != 0)
         return -1;
     ts_sleep_ms(10);

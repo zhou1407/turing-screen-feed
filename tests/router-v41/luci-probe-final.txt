@@ -1,0 +1,17 @@
+STATE 屏幕服务运行中 | PID 31905 · /dev/ttyACM0 | pid shown in meta v4.1.0
+VALUES {'#ts-iface': 'br-lan', '#ts-interval': '1', '#ts-brightness': '80', '#ts-disk': 'auto', '#ts-rotation': '90', '#ts-wan-iface': 'auto'} diskCheck True memCheck True threadControls 0
+DISK_OPTIONS ['自动选择（当前 → /overlay）', '/overlay  ·  f2fs  ·  15.2% 已用  ·  109 MiB / 717 MiB', '/  ·  overlay  ·  15.2% 已用  ·  109 MiB / 717 MiB']
+REFRESH_NOTE 当前实测下限 0.218 s · 最近 20 个稳态样本，平均渲染+发送 217.4 ms，向上取整到毫秒。低于它的间隔会被拒绝。 min 0.218 presetsDisabled [['0.5', False], ['1', False], ['2', False], ['5', False]]
+METRICS_META 实际采样 4 核 · LAN br-lan · WAN eth3 · /overlay · 18:55:41 | disk /overlay · 15.2% · 109 MiB / 717 MiB | cpu 15.4% | mem 6.7%
+HERO_TITLE_COLOR rgb(242, 251, 255) tempCards 6 footerDisplay ['none']
+CHECKED_IDS ['hwmon0/temp1_input', 'hwmon1/temp1_input', 'hwmon3/temp1_input', 'hwmon4/temp1_input', 'thermal_zone0', 'thermal_zone1']
+ROTATION_BADGE 090° · 320×480 NATURAL [320, 480] ALT 图灵屏实时画面预览（320×480，旋转 90°）
+PAGE_ERRORS []
+SHOW_WAN True SHOW_DISK True SHOW_MEMORY True
+WAN_OPTIONS ['自动选择（最低跃点 IPv4 默认路由）', 'WLAN-2.4G  ·  up  ·  unknown', 'WLAN-5G  ·  up  ·  unknown', 'br-lan  ·  up  ·  1000 Mbps', 'eth0  ·  up  ·  1000 Mbps', 'eth1  ·  down  ·  unknown', 'eth2  ·  down  ·  unknown', 'eth3  ·  unknown  ·  unknown']
+METRICS_LAN br-lan 汇总 5 个成员：WLAN-2.4G / WLAN-5G / eth0 / eth1 / eth2 | title 逐成员读取 rx_bytes/tx_bytes 增量并求和；成员集合变化时重建基线
+METRICS_LAN_RX 1.31 MB/s | title br-lan（5 个桥成员汇总） RX 1.31 MB/s
+METRICS_LAN_TX 642 KB/s | title br-lan（5 个桥成员汇总） TX 642 KB/s
+METRICS_WAN_RX 17.2 KB/s | title eth3 独立 WAN RX 17.2 KB/s
+METRICS_WAN_TX 749 KB/s | title eth3 独立 WAN TX 749 KB/s
+METRIC_GRID_COLUMNS 142px 142px 142px

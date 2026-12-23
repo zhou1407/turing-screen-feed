@@ -1,0 +1,47 @@
+====LIVE_COUNTERS====
+18:30:46 br-lan rx_bytes=9004932 tx_bytes=29872772
+18:30:46 WLAN-2.4G rx_bytes=1122380 tx_bytes=5048913
+18:30:46 WLAN-5G rx_bytes=586886268 tx_bytes=12872389081
+18:30:46 eth0 rx_bytes=372668013 tx_bytes=12217615
+18:30:46 eth3 rx_bytes=12387506003 tx_bytes=638795205
+18:30:48 br-lan rx_bytes=9007988 tx_bytes=29899251
+18:30:48 WLAN-2.4G rx_bytes=1122380 tx_bytes=5049369
+18:30:48 WLAN-5G rx_bytes=587399943 tx_bytes=12891751066
+18:30:48 eth0 rx_bytes=374377957 tx_bytes=12252579
+18:30:48 eth3 rx_bytes=12405058820 tx_bytes=639359458
+18:30:50 br-lan rx_bytes=9013422 tx_bytes=29902345
+18:30:50 WLAN-2.4G rx_bytes=1122380 tx_bytes=5049825
+18:30:50 WLAN-5G rx_bytes=589386557 tx_bytes=12913721849
+18:30:50 eth0 rx_bytes=375936696 tx_bytes=12264298
+18:30:50 eth3 rx_bytes=12425189896 tx_bytes=641484153
+18:30:52 br-lan rx_bytes=9017193 tx_bytes=29905973
+18:30:52 WLAN-2.4G rx_bytes=1122380 tx_bytes=5050281
+18:30:52 WLAN-5G rx_bytes=591073366 tx_bytes=12936575935
+18:30:52 eth0 rx_bytes=377689247 tx_bytes=12275750
+18:30:52 eth3 rx_bytes=12446211362 tx_bytes=643247280
+====TS_PREVIEW====
+preview_rc=0
+{"hostname":"H69K","uptime_sec":3121,"rotation":90,"view_width":320,"view_height":480,"cpu":{"ncpu":4,"shown":4,"avg_usage":12.50,"cores":[{"usage":30.00,"freq_mhz":1992.0},{"usage":20.00,"freq_mhz":1992.0},{"usage":0.00,"freq_mhz":1992.0},{"usage":0.00,"freq_mhz":1992.0}]},"net":{"iface":"br-lan","present":1,"rx_bps":619.6,"tx_bps":0.0,"link_mbps":1000,"up":1},"temp":{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":41.250},"temps":[{"valid":1,"id":"hwmon0/temp1_input","short_label":"CPU","label":"cpu_thermal: temp1","temp_c":41.250},{"valid":1,"id":"hwmon1/temp1_input","short_label":"GPU","label":"gpu_thermal: temp1","temp_c":38.888},{"valid":1,"id":"hwmon3/temp1_input","short_label":"WiFi 0","label":"mt7915_phy0: temp1","temp_c":44.000},{"valid":1,"id":"hwmon4/temp1_input","short_label":"WiFi 1","label":"mt7915_phy1: temp1","temp_c":44.000},{"valid":1,"id":"thermal_zone0","short_label":"CPU TZ","label":"cpu-thermal","temp_c":41.250},{"valid":1,"id":"thermal_zone1","short_label":"GPU TZ","label":"gpu-thermal","temp_c":38.888}],"mem":{"total_kb":4026932,"available_kb":3763528,"used_kb":263404,"used_pct":6.54},"disk":{"valid":1,"mount":"/overlay","source":"/dev/loop0","fstype":"f2fs","total_kb":734016,"available_kb":625444,"used_kb":108572,"used_pct":14.79}}
+
+turing-screen: loaded config /etc/config/turing-screen
+turing-screen: preview written to /tmp/turing-screen-luci-preview.png (320x480 logical, rotation=90 deg)
+====WIFI_ASSOC====
+B2:94:31:03:F5:07  -51 dBm / -92 dBm (SNR 41)  12 ms ago
+	RX: 1080.6 MBit/s, HE-MCS 10, 80MHz, HE-NSS 2, HE-GI 0, HE-DCM 0    534432 Pkts.
+	TX: 1200.9 MBit/s, HE-MCS 11, 80MHz, HE-NSS 2, HE-GI 0, HE-DCM 0    383144 Pkts.
+	expected throughput: 1002.2 MBit/s
+
+F0:D4:15:69:C7:1F  -46 dBm / -92 dBm (SNR 46)  0 ms ago
+	RX: 1200.9 MBit/s, HE-MCS 11, 80MHz, HE-NSS 2, HE-GI 0, HE-DCM 0    601402 Pkts.
+	TX: 1200.9 MBit/s, HE-MCS 11, 80MHz, HE-NSS 2, HE-GI 0, HE-DCM 0   7959653 Pkts.
+20:37:A5:1B:EC:85  -49 dBm / -86 dBm (SNR 37)  24736 ms ago
+	RX: 154.8 MBit/s, HE-MCS 6, unknownMHz, HE-NSS 2, HE-GI 0, HE-DCM 0      6422 Pkts.
+	TX: 172.0 MBit/s, HE-MCS 7, unknownMHz, HE-NSS 2, HE-GI 0, HE-DCM 0      4860 Pkts.
+	expected throughput: 153.2 MBit/s
+
+====BRIDGE_OPTIONS====
+5: br-lan: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 32:f2:80:57:1e:c4 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 68 maxmtu 65535 netns-immutable 
+    bridge forward_delay 800 hello_time 100 max_age 1000 ageing_time 30000 stp_state 0 priority 28672 vlan_filtering 0 vlan_protocol 802.1Q bridge_id 7000.32:F2:80:57:1E:C4 designated_root 7000.32:F2:80:57:1E:C4 root_port 0 root_path_cost 0 topology_change 0 topology_change_detected 0 hello_timer    0.00 tcn_timer    0.00 topology_change_timer    0.00 gc_timer  107.82 fdb_n_learned 7 fdb_max_learned 0 vlan_default_pvid 1 vlan_stats_enabled 0 vlan_stats_per_port 0 group_fwd_mask 0 group_address 01:80:c2:00:00:00 mcast_snooping 0 no_linklocal_learn 0 mcast_vlan_snooping 0 mst_enabled 0 mdb_offload_fail_notification 0 fdb_local_vlan_0 0 mcast_router 1 mcast_query_use_ifaddr 0 mcast_querier 0 mcast_hash_elasticity 16 mcast_hash_max 512 mcast_last_member_count 2 mcast_startup_query_count 2 mcast_last_member_interval 100 mcast_membership_interval 26000 mcast_querier_interval 25500 mcast_query_interval 12500 mcast_query_response_interval 1000 mcast_startup_query_interval 3124 mcast_stats_enabled 0 mcast_igmp_version 2 mcast_mld_version 1 addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 64000 gso_max_segs 64 tso_max_size 64000 tso_max_segs 64 gro_max_size 65536 gso_ipv4_max_size 64000 gro_ipv4_max_size 65536 
+====ACCEL====
+cfg80211 mac80211 mt76 mt76_connac_lib mt7915e nf_conntrack nf_flow_table nf_tables nft_flow_offload 

@@ -1,0 +1,18 @@
+PASS route: lowest-metric default device wins over eth0 metric 20 and subnet route
+PASS br-lan has brif, detected as bridge
+PASS first sample establishes baseline (zero rate)
+PASS five sorted members listed: eth0,eth1,eth2,wlan0,wlan1
+PASS master reports link 1000 Mbps and up
+PASS sum member deltas /2s = rx 6,125,000 and tx 2,487,500 B/s; huge master decoy ignored
+PASS aggregate equals sum of Ethernet + both WiFi member deltas
+PASS later WiFi-only increment appears solo: rx 500,000 B/s
+PASS adding wlan2 rebuilds baseline, no false throughput spike
+PASS new member then counts: +200,000 B / 0.5 s = 400,000 B/s
+PASS removing wlan2 rebuilds baseline and restores five members
+PASS post-removal Ethernet increment: +100,000 B / 0.25 s = 400,000 B/s
+PASS decreased counter is not counted as a huge wrap; other TX deltas still count
+PASS eth0 is not a bridge
+PASS non-bridge reports own single interface only
+PASS eth0 direct own counters: 2,500,000 rx / 1,250,000 tx B/s at dt 0.25
+PASS invalid negative dt yields zero rate, no crash
+NET_V41_UNIT: 17 PASS, 0 FAIL

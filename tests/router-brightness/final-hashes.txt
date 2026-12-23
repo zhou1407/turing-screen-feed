@@ -1,0 +1,11 @@
+461223 /tmp/turing-screen-luci-preview.png
+5d146de729975d0279df2aab687d85be5cacb8cdee1b676520b2719fc1ad6654  /tmp/turing-screen-luci-preview.png
+b57ae53353f3dee06947852c3c85922bf9ebe230240f32317f7610b80cba1fda  /usr/bin/turing-screen
+6a809c9e3126ffe189257344a24ff24424ab99de5b233b5524df83cefa5912c7  /www/luci-static/resources/view/turing-screen/control.js
+1735d2eeed20e250dc438848911c5bf72a489f0eb36a379873401af611936c25  /etc/config/turing-screen
+{"running":1,"enabled":1,"pid":31528,"device":"ttyACM0","version":"turing-screen 4.1.1","usb":["ttyACM0"],"refresh":{"pid":31528,"interval_ms":1000.000,"offset_ms":500.000,"frames":242,"steady_samples":32,"avg_refresh_ms":163.785,"min_refresh_ms":87.743,"max_refresh_ms":210.437,"last_refresh_ms":164.206,"full_frames":1,"avg_full_refresh_ms":1766.846,"measured":1}}
+
+[ssh] connected to 192.168.2.1 as root; host-key md5 cbf793fd9220a8a6a00049573f1556ac
+turing-screen: loaded config /etc/config/turing-screen
+turing-screen: WAN counter source eth3
+turing-screen: preview written to /tmp/turing-screen-luci-preview.png (480x320 logical, rotation=0 deg)

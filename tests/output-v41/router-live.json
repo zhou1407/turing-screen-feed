@@ -1,0 +1,119 @@
+{
+  "hostname": "H69K",
+  "uptime_sec": 4442,
+  "rotation": 90,
+  "view_width": 320,
+  "view_height": 480,
+  "cpu": {
+    "ncpu": 4,
+    "shown": 4,
+    "avg_usage": 4.24,
+    "cores": [
+      {
+        "usage": 6.06,
+        "freq_mhz": 816
+      },
+      {
+        "usage": 6.86,
+        "freq_mhz": 816
+      },
+      {
+        "usage": 2.02,
+        "freq_mhz": 816
+      },
+      {
+        "usage": 2,
+        "freq_mhz": 816
+      }
+    ]
+  },
+  "net": {
+    "iface": "br-lan",
+    "present": 1,
+    "rx_bps": 952795.7,
+    "tx_bps": 782119,
+    "link_mbps": 1000,
+    "up": 1,
+    "aggregated": 1,
+    "member_count": 5,
+    "members": "WLAN-2.4G,WLAN-5G,eth0,eth1,eth2"
+  },
+  "wan": {
+    "iface": "eth3",
+    "present": 1,
+    "rx_bps": 5737,
+    "tx_bps": 185990.9,
+    "link_mbps": -1,
+    "up": 1,
+    "aggregated": 0,
+    "member_count": 1,
+    "members": "eth3"
+  },
+  "temp": {
+    "valid": 1,
+    "id": "hwmon0/temp1_input",
+    "short_label": "CPU",
+    "label": "cpu_thermal: temp1",
+    "temp_c": 41.25
+  },
+  "temps": [
+    {
+      "valid": 1,
+      "id": "hwmon0/temp1_input",
+      "short_label": "CPU",
+      "label": "cpu_thermal: temp1",
+      "temp_c": 41.25
+    },
+    {
+      "valid": 1,
+      "id": "hwmon1/temp1_input",
+      "short_label": "GPU",
+      "label": "gpu_thermal: temp1",
+      "temp_c": 38.888
+    },
+    {
+      "valid": 1,
+      "id": "hwmon3/temp1_input",
+      "short_label": "WiFi 0",
+      "label": "mt7915_phy0: temp1",
+      "temp_c": 43
+    },
+    {
+      "valid": 1,
+      "id": "hwmon4/temp1_input",
+      "short_label": "WiFi 1",
+      "label": "mt7915_phy1: temp1",
+      "temp_c": 43
+    },
+    {
+      "valid": 1,
+      "id": "thermal_zone0",
+      "short_label": "CPU TZ",
+      "label": "cpu-thermal",
+      "temp_c": 41.25
+    },
+    {
+      "valid": 1,
+      "id": "thermal_zone1",
+      "short_label": "GPU TZ",
+      "label": "gpu-thermal",
+      "temp_c": 38.888
+    }
+  ],
+  "mem": {
+    "total_kb": 4026932,
+    "available_kb": 3762680,
+    "used_kb": 264252,
+    "used_pct": 6.56
+  },
+  "disk": {
+    "valid": 1,
+    "mount": "/overlay",
+    "source": "/dev/loop0",
+    "fstype": "f2fs",
+    "total_kb": 734016,
+    "available_kb": 622344,
+    "used_kb": 111672,
+    "used_pct": 15.21
+  }
+}

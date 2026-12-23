@@ -1,0 +1,26 @@
+// v4.1 live-fixture evidence checks. Exact delta arithmetic is covered
+// independently by test_net_v41.c; these fixture rates allow scheduling jitter.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const here=path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
+const out=process.argv[2]||path.join(here,'output-v41');
+let pass=0,fail=0; const results=[];
+function ok(cond,msg){ if(cond){pass++;results.push('PASS '+msg);}else{fail++;results.push('FAIL '+msg);console.log('FAIL '+msg);} }
+function read(n){return fs.readFileSync(path.join(out,n));}
+function json(n){return JSON.parse(read(n));}
+function pngSize(b){ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),'PNG signature'); return [b.readUInt32BE(16),b.readUInt32BE(20)];}
+const expectedMembers='eth0,eth1,eth2,wlan0,wlan1';
+const target={lanRx:12250000,lanTx:4975000,wanRx:1250000,wanTx:250000};
+function rateNear(actual,exp,label){let ratio=actual/exp;ok(Number.isFinite(actual)&&ratio>0.5&&ratio<1.25,label+' finite/nonzero, fixture-jitter tolerance: '+actual.toFixed(0)+' B/s vs nominal '+exp+' ('+(100*ratio).toFixed(1)+'%)');}
+function checkAgg(n,j){ ok(j.net.iface==='br-lan'&&j.net.present===1&&j.net.aggregated===1&&j.net.member_count===5&&j.net.members===expectedMembers,n+': selected br-lan is aggregated from exactly five sorted members'); ok(j.net.link_mbps===1000&&j.net.up===1,n+': LAN link is 1000 Mbps/up from master'); rateNear(j.net.rx_bps,target.lanRx,n+': aggregated LAN RX'); rateNear(j.net.tx_bps,target.lanTx,n+': aggregated LAN TX'); }
+function checkWan(n,j,name){ok(j.wan.iface===name&&j.wan.present===1&&j.wan.aggregated===0&&j.wan.member_count===1&&j.wan.members===name,n+': independent WAN uses only own counter on '+name);rateNear(j.wan.rx_bps,target.wanRx,n+': WAN RX');rateNear(j.wan.tx_bps,target.wanTx,n+': WAN TX');}
+let d=json('default-config.json'); checkAgg('default UCI',d); checkWan('default UCI',d,'wan'); ok(d.temps.length===6,'default UCI: six selected temperatures survive alongside network cards'); ok(!('threads' in d)&&!('page_first' in d),'obsolete thread/paging fields remain absent'); let png=pngSize(read('default-config.png'));ok(png[0]===480&&png[1]===320,'default preview 480x320');
+let e=json('single-eth0-wan-wan.json'); ok(e.net.iface==='eth0'&&e.net.present===1&&e.net.aggregated===0&&e.net.member_count===1&&e.net.members==='eth0','non-bridge eth0 uses direct counters, not aggregation'); rateNear(e.net.rx_bps,6250000,'eth0 direct RX=6.25MB/s nominal');rateNear(e.net.tx_bps,3125000,'eth0 direct TX=3.125MB/s nominal');checkWan('eth0/WAN case',e,'wan');
+let l=json('lan-only-novan.json');checkAgg('show-wan=0',l);ok(l.wan.iface===''&&l.wan.present===0&&l.wan.member_count===0&&l.wan.members==='','show-wan=0: no WAN sample and empty metadata');png=pngSize(read('lan-only-novan.png'));ok(png[0]===480&&png[1]===320,'LAN-only card remains 480x320');
+let m=json('missing-wan-explicit.json');checkAgg('invalid WAN fallback',m);checkWan('invalid WAN fallback',m,'wan');ok(read('missing-wan-explicit.err.txt').toString().includes("WAN interface 'not-a-real-iface' not found, falling back to default route"),'invalid wan_iface warns then falls back to default route');
+for(const r of [0,90,180,270]){let n='rot-'+r;let j=json(n+'.json');let wantW=r===90||r===270?320:480,wantH=r===90||r===270?480:320;ok(j.rotation===r&&j.view_width===wantW&&j.view_height===wantH,n+': logical view '+wantW+'x'+wantH);png=pngSize(read(n+'.png'));ok(png[0]===wantW&&png[1]===wantH,n+': PNG dimensions match view');ok(j.cpu.shown===4&&j.cpu.cores.length===4&&j.cpu.cores.every(c=>c.freq_mhz>0),n+': all four cores and frequencies sampled');ok(j.temps.length===6&&j.temps.every(t=>t.valid===1),n+': all six temperatures present');checkAgg(n,j);checkWan(n,j,'wan');}
+let a=json('legacy-v4-config.json');ok(a.net.iface==='br-lan'&&a.net.aggregated===1&&a.net.member_count===5,'legacy UCI without new keys gets bridge aggregation default');ok(a.wan.iface==='wan'&&a.wan.member_count===1,'legacy UCI gets WAN auto default route');
+let x=json('explicit-wan-config.json');ok(x.wan.iface==='eth0'&&x.wan.aggregated===0&&x.wan.member_count===1&&x.wan.members==='eth0','UCI wan_iface=eth0 pins independent WAN without changing LAN aggregation');ok(x.net.iface==='br-lan'&&x.net.aggregated===1&&x.net.member_count===5&&x.net.members===expectedMembers,'explicit WAN UCI keeps LAN aggregation metadata');
+let unit=read('unit-net.txt').toString();ok(unit.includes('NET_V41_UNIT: 17 PASS, 0 FAIL'),'deterministic collector/route unit: 17 PASS, 0 FAIL');ok(!unit.includes('FAIL '),'no deterministic unit failure'); let th=read('threshold-checks.txt').toString();ok(th.includes('RESULT: ALL THRESHOLD AND RENDER CHECKS PASSED (0 failures)')&&!th.includes('FAIL '),'load thresholds and single-bar tests still pass'); let dl=read('delta-render-test.txt').toString();ok(dl.includes('DELTA TEST PASSED: all checks OK'),'delta rendering still passes');let hlp=read('help.txt').toString();ok(hlp.includes('--wan-iface')&&hlp.includes('--show-wan'),'CLI help documents WAN source/switch');
+results.push('SUMMARY: '+pass+' PASS, '+fail+' FAIL');fs.writeFileSync(path.join(out,'assertions.txt'),results.join('\n')+'\n');console.log(results.slice(-8).join('\n'));process.exit(fail?1:0);
