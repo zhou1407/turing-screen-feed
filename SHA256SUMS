@@ -19,6 +19,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build/v4-win-b
 e5209c3fad4cd9fe5d20d3f41cdcee2a15fbdb412d17eb3d33a1424dff2f1417  build/v411-build-summary.json
 b4e16a900d2d86d893bb0ccb687b7a8ef753188dbe3133ee7f18a95ec6d05dec  dist/turing-screen-3.0.0.tar.gz
 aaff463d1f8ed8d4850a68b7a414c59ce4a4aa29be31a6e6967a6d110321b308  dist/turing-screen-4.0.0.tar.gz
+de5f69beb376ee867b0d28ca8aa106e22187fabed5110bd0e00a6bbb312cae4e  dist/turing-screen-4.1.1.tar.gz
 e733fb5b23ff6d5a9d6808aa9ba400a2063fa6c0019fb6e639e8516ed53ef41e  docs/data/assertions.txt
 9b8007890b1df212bfe63db0ea4190915f73c81a6997b7c554f1d5eeeaa63b81  docs/data/boundary-values.json
 cf9a6d16fca1220c052c3487f9f6d004856b087234b98135288fca191eac0948  docs/data/delta-render-test.txt
